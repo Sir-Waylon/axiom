@@ -110,7 +110,7 @@ def page(path,title,body,desc='',cur='',head='',tail=''):
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top"><div class="wrap in"><a class="logo" href="/" aria-label="{N} home">{BOLT}<span>{N}</span></a><nav aria-label="Main"><ul>{nav}</ul></nav><span class="sp"></span><form class="srch" role="search"><label class="sr" for="sq">Search {N}</label><input id="sq" type="search" placeholder="Search" autocomplete="off" aria-controls="sres" maxlength="60"><ul id="sres" hidden></ul></form><a class="btn" href="/account/">Sign in</a></div></header>
 <main id="main" tabindex="-1">{crumb}{body}</main>
-<footer><div class="wrap"><nav aria-label="Footer"><ul><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/accessibility/">Accessibility</a></li><li><a href="/ai-disclosure/">AI disclosure</a></li><li><a href="/account/">Account</a></li>{'<li><a href="/guides/hovercraft/">Hovercraft guide</a></li>' if N=='Skyvolt' else ''}<li><a href="mailto:skyvolt.axiom@gmail.com">Contact</a></li></ul></nav>
+<footer><div class="wrap"><nav aria-label="Footer"><ul><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/accessibility/">Accessibility</a></li><li><a href="/ai-disclosure/">AI disclosure</a></li><li><a href="/account/">Account</a></li>{'<li><a href="/guides/hovercraft/">Hovercraft guide</a></li><li><a href="/guides/crash-course/">Crash course</a></li>' if N=='Skyvolt' else ''}<li><a href="mailto:skyvolt.axiom@gmail.com">Contact</a></li></ul></nav>
 <p>{N} is part of <strong>Voltaxis</strong>, a family of free study trainers (Skyvolt and Axiom). <span data-sister-wrap hidden>Also try <a data-sister href="#">{SIS}: {SISD}</a>.</span></p><p>{N} was created with AI assistance. <a href="/ai-disclosure/">Read the AI disclosure</a>.</p><p class="small">Science Olympiad&reg; is a registered trademark of Science Olympiad, Inc. {N} is an independent study aid and is not affiliated with or endorsed by Science Olympiad, Inc.</p></div></footer>
 {'<script src="/account.js" defer></script>' if path=='account' else ''}<script src="/nav.js" defer></script>{tail}
 </body></html>'''
@@ -434,6 +434,8 @@ if N=='Skyvolt':
     import sys as _sy;_sy.path.insert(0,K+'src');import hovercraft as _hc
     CSS+=_hc.CSS
     W('guides/hovercraft/index.html',page('guides/hovercraft','Hovercraft B guide · '+N,_hc.BODY,'Hovercraft B guide: rules in brief, score, lift, battery and relay-timing calculators, and build notes.',tail='<script src="/hc.js"></script>'));W('hc.js',_hc.JS)
+    import crash as _cr
+    W('guides/crash-course/index.html',page('guides/crash-course','Crash course: Mira Loma Invitational · '+N,_cr.BODY,'A two-day crash course for Circuit Lab, Meteorology and Hovercraft with formulas, traps and quick checks.'))
 CSS+='''.um{position:relative;display:inline-block}.umm{position:absolute;right:0;top:calc(100% + 6px);min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;z-index:60}.umm a,.umm button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;color:var(--tx);background:none;border:0;font:inherit;text-decoration:none;cursor:pointer}.umm a:hover,.umm button:hover,.umm a:focus-visible,.umm button:focus-visible{background:var(--soft)}.umh{padding:8px 12px;font-weight:800;border-bottom:1px solid var(--line);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis}'''
 CSS+=TRYCSS
 import sys as _s3;_s3.path.insert(0,K+'src');import demos as _dm2
@@ -444,6 +446,7 @@ _ix=[{'t':'Sign in','u':'/account/','d':'Account and progress sync'},{'t':'Priva
 for _n,_s,_c,_t in B['tracks']:
     _ix.append({'t':_n,'u':'/app/','d':_s})
     for _x in _t:_ix.append({'t':_x,'u':'/app/','d':'Topic in '+_n})
+if N=='Skyvolt':_ix.append({'t':'Crash course: Circuit Lab, Meteorology, Hovercraft','u':'/guides/crash-course/','d':'Two-day plan, formulas, traps and quick checks for the Mira Loma Invitational'})
 if N=='Skyvolt':_ix.append({'t':'Hovercraft B guide','u':'/guides/hovercraft/','d':'Rules, score calculator, lift, battery and relay timing'})
 W('search.json',_j.dumps(_ix,ensure_ascii=False))
 W('.well-known/security.txt','Contact: mailto:skyvolt.axiom@gmail.com\nExpires: 2027-11-24T00:00:00.000Z\nPreferred-Languages: en\n')
