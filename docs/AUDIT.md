@@ -222,3 +222,8 @@ The Compatibility workflow (Playwright: Chromium, Firefox, WebKit on Ubuntu, Win
 - Rules read from the official PDFs: Circuit Lab leaves out capacitance, inductance, AC theory, Thevenin, sequential logic; Kirchhoff, Skew-T, LCL, CAPE are States/Nationals only. Crash course uses badges and keeps capacitors only under Hovercraft.
 - Simplified rules, hands-on playbook, redesigned page, print sheets (/guides/crash-course/binder/) and PDF (src/binder.pdf, regenerate with mkpdf.js).
 - Open: Voltaic still has Capacitance, Magnetism, Thevenin and AC items outside the Circuit Lab rules (useful for Hovercraft).
+
+## 33.0 — Interactive crash course and rules-based questions
+- Crash course (/guides/crash-course/): 28 self-checking quick-check questions (numeric entry and multiple choice, instant explanation, running score), four saved packing checklists (localStorage on the device, try/catch), all in /binder.js (no inline script). Print page has a static tick-box sheet; PDF is 10 pages.
+- src/mkvm2.py: 56 Voltaic questions from the 2027 Circuit Lab rules (hands-on stations: mystery resistor, USB charger time, equivalent resistance, LEDs, binary addition, Coulomb, fuses, logic, history) and 48 Stratus questions (satellite and radar products, hodographs, Stüve, METAR, hurricane stages and surge, ENSO, winds, safety), same tag, hints and trap format. Voltaic: chkall bad 0, Stratus: bad 0.
+- The Voltaic topics Capacitance and Magnetism & induction are labelled "(Hovercraft only)" because the 2027 Circuit Lab rules exclude them (src/scopefix.py).

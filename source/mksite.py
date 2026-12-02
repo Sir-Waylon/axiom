@@ -436,7 +436,7 @@ if N=='Skyvolt':
     W('guides/hovercraft/index.html',page('guides/hovercraft','Hovercraft B guide · '+N,_hc.BODY,'Hovercraft B guide: rules in brief, score, lift, battery and relay-timing calculators, and build notes.',tail='<script src="/hc.js"></script>'));W('hc.js',_hc.JS)
     import crash as _cr
     CSS+=_cr.CSS
-    W('guides/crash-course/index.html',page('guides/crash-course','Crash course: Circuit Lab, Meteorology, Hovercraft · '+N,_cr.BODY,'Simplified 2027 rules, formulas, hands-on tips and printable binder sheets for Circuit Lab, Meteorology and Hovercraft.'))
+    W('guides/crash-course/index.html',page('guides/crash-course','Crash course: Circuit Lab, Meteorology, Hovercraft · '+N,_cr.BODY,'Simplified 2027 rules, formulas, hands-on tips and printable binder sheets for Circuit Lab, Meteorology and Hovercraft.',tail='<script src="/binder.js"></script>'))
     W('guides/crash-course/binder/index.html',page('guides/crash-course/binder','Binder sheets · '+N,_cr.BINDER,'Printable binder sheets for Circuit Lab, Meteorology and Hovercraft.',tail='<script src="/binder.js"></script>'));W('binder.js',_cr.JS)
     import os as _os
     if _os.path.exists(K+'src/binder.pdf'):shutil.copy(K+'src/binder.pdf',out+'/guides/crash-course/binder.pdf')
