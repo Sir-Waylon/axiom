@@ -1,5 +1,5 @@
-const V='tr-b2bf665e-9e603e';
-const PRE=["./", "icon.svg", "manifest.webmanifest", "hub.css", "reg.js", "fonts/inter-400.woff", "fonts/inter-600.woff", "fonts/inter-700.woff", "fonts/interd-700.woff", "apex/", "apex/app.02e19a85.js", "apex/app.b2bf665e.css", "apex/app.b2bf665e.theme.css", "quanta/", "quanta/app.11699b81.js", "quanta/app.b2bf665e.css", "quanta/app.b2bf665e.theme.css"];
+const V='tr-b2bf665e-e76745';
+const PRE=["./", "icon.svg", "manifest.webmanifest", "hub.css", "reg.js", "fonts/inter-400.woff", "fonts/inter-600.woff", "fonts/inter-700.woff", "fonts/interd-700.woff", "apex/", "apex/app.e4d67d37.js", "apex/app.b2bf665e.css", "apex/app.b2bf665e.theme.css", "quanta/", "quanta/app.11699b81.js", "quanta/app.b2bf665e.css", "quanta/app.b2bf665e.theme.css"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(PRE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin||new URL(r.url).pathname.startsWith('/api/'))return;
