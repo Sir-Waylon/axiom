@@ -47,7 +47,8 @@ function qBody(it,rev){
    h+='<button class="'+cls+'" data-oi="'+oi+'"'+(rev?' disabled':'')+' aria-pressed="'+sel+'"><b>'+'ABCDEF'[k]+'</b><span>'+esc(q.o[oi])+'</span></button>'});h+='</div>'}
  else if(q.type==='short'){
   var ph=q.num?(q.num.u?'Number and unit':'Number'):'Your answer';
-  h+='<div class="ans"><input id="sv" type="text" inputmode="'+(q.num?'text':'text')+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(ph)+'" value="'+esc(it.val)+'"'+(rev?' disabled class="'+(it.ok?'ok':'bad')+'"':'')+'></div>'}
+  var uh=q.num?(q.num.u||((/^\s*[-\u2212+]?[\d.,]+(?:\s*[\u00d7x*]\s*10\^?[-\u2212+]?\d+)?\s*(.*)$/.exec(q.num.show||'')||[])[1]||'')):'';if(uh.length>14)uh='';
+  h+='<div class="ans"><input id="sv" type="text" inputmode="'+(q.num?'text':'text')+'" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="svh" placeholder="'+esc(ph)+'" value="'+esc(it.val)+'"'+(rev?' disabled class="'+(it.ok?'ok':'bad')+'"':'')+'>'+(q.num&&!rev?'<p class="small mute" id="svh">'+(uh?'Type just the number. Answer in <b>'+esc(uh)+'</b>.':'Type just the number.')+' Fractions like 3/4 and 2×10^5 work.</p>':'')+'</div>'}
  else if(q.type==='order'){
   var n=q.items.length,ds=!!rev;
   h+='<div class="ord" role="group" aria-label="Put these in order"><div class="ordh"><b>First</b><span class="small mute">Put the steps in order, top to bottom</span></div><ol class="slots">';

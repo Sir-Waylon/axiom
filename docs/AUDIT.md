@@ -227,3 +227,7 @@ The Compatibility workflow (Playwright: Chromium, Firefox, WebKit on Ubuntu, Win
 - Crash course (/guides/crash-course/): 28 self-checking quick-check questions (numeric entry and multiple choice, instant explanation, running score), four saved packing checklists (localStorage on the device, try/catch), all in /binder.js (no inline script). Print page has a static tick-box sheet; PDF is 10 pages.
 - src/mkvm2.py: 56 Voltaic questions from the 2027 Circuit Lab rules (hands-on stations: mystery resistor, USB charger time, equivalent resistance, LEDs, binary addition, Coulomb, fuses, logic, history) and 48 Stratus questions (satellite and radar products, hodographs, Stüve, METAR, hurricane stages and surge, ENSO, winds, safety), same tag, hints and trap format. Voltaic: chkall bad 0, Stratus: bad 0.
 - The Voltaic topics Capacitance and Magnetism & induction are labelled "(Hovercraft only)" because the 2027 Circuit Lab rules exclude them (src/scopefix.py).
+
+## 33.3 Input-able answers and past-test questions
+- Audit of all 1,547 + 568 short answers: stems did not say which unit to type (mA vs A) and typing a free-text unit such as km was rejected. Fix in engine3: unit hint under the box, unit aliases, exact display-unit match.
+- 52 new questions (src/mkpast.py) from the topics of a real past invitational, rewritten, with typeable numeric answers and units in the stem.

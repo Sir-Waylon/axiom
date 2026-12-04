@@ -60,14 +60,17 @@ function parseNum(s){
 }
 function fmt(x){if(x===0)return '0';var a=Math.abs(x);if(a>=1e5||a<1e-3)return x.toExponential(2).replace(/\.?0+e/,'e').replace('e+','×10^').replace('e','×10^');var s=Number(x.toPrecision(3));return String(s)}
 function numAnswer(n){if(n.show)return n.show;var ui=n.u?unitInfo(n.u):null,f=ui?ui.f:1;return fmt(n.v/f)+(n.u?' '+n.u:'')}
+function unitAlias(u){return String(u).trim().replace(/\s+/g,'').replace(/^([nuµμmkKM]?)ohms?$/i,function(a,p){return p+'Ω'}).replace(/^([nuµμmkKM]?)(amps?|amperes?)$/i,function(a,p){return p+'A'}).replace(/^([nuµμmkKM]?)volts?$/i,function(a,p){return p+'V'}).replace(/^([nuµμmkKM]?)watts?$/i,function(a,p){return p+'W'}).replace(/^([nuµμmkKM]?)joules?$/i,function(a,p){return p+'J'}).replace(/^([nuµμmkKM]?)coulombs?$/i,function(a,p){return p+'C'}).replace(/^([nuµμmkKM]?)farads?$/i,function(a,p){return p+'F'}).replace(/^(seconds?|secs?)$/i,'s').replace(/^hertz$/i,'Hz')}
+function sameUnit(a,b){var f=function(x){return String(x).toLowerCase().replace(/\s+/g,'').replace(/[µμ]/g,'u').replace(/ω/g,'ohm').replace(/\.$/,'')};return f(a)===f(b)}
 function gradeNum(n,input){
  var p=parseNum(input);if(!p||!isFinite(p.v))return{ok:false,msg:'Enter a number'+(n.u?' (unit: '+n.u+')':'')};
  var eu=n.u?unitInfo(n.u):null,val;
  if(n.free){var tl=n.tol===undefined?0.01:n.tol,hit=function(x){return n.v===0?Math.abs(x)<1e-9:Math.abs(x-n.v)/Math.abs(n.v)<=tl+1e-12};return{ok:hit(p.v)||(n.pi&&/π|pi/i.test(p.u)&&hit(p.v))||(n.pi&&hit(p.v/Math.PI))}}
- if(p.u){var ui=unitInfo(p.u);
+ if(p.u){p.u=unitAlias(p.u);var ui=unitInfo(p.u);
+  if(!ui&&n.u&&!eu&&sameUnit(p.u,n.u))ui={f:1,d:eu?eu.d:''};
   if(!ui)return{ok:false,msg:'Unit not recognised'};
   if(eu&&ui.d!==eu.d)return{ok:false,msg:'Wrong kind of unit'};
-  if(!eu&&p.u&&!/^$/.test(p.u))return{ok:false,msg:'No unit needed'};
+  if(!eu&&!sameUnit(p.u,n.u||''))return{ok:false,msg:'No unit needed'};
   val=p.v*ui.f;
  }else val=p.v*(eu?eu.f:1);
  var tol=n.tol===undefined?0.02:n.tol;

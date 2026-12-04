@@ -99,14 +99,17 @@ function parseNum(s){
 }
 function fmt(x){if(x===0)return '0';var a=Math.abs(x);if(a>=1e5||a<1e-3)return x.toExponential(2).replace(/\.?0+e/,'e').replace('e+','×10^').replace('e','×10^');var s=Number(x.toPrecision(3));return String(s)}
 function numAnswer(n){if(n.show)return n.show;var ui=n.u?unitInfo(n.u):null,f=ui?ui.f:1;return fmt(n.v/f)+(n.u?' '+n.u:'')}
+function unitAlias(u){return String(u).trim().replace(/\s+/g,'').replace(/^([nuµμmkKM]?)ohms?$/i,function(a,p){return p+'Ω'}).replace(/^([nuµμmkKM]?)(amps?|amperes?)$/i,function(a,p){return p+'A'}).replace(/^([nuµμmkKM]?)volts?$/i,function(a,p){return p+'V'}).replace(/^([nuµμmkKM]?)watts?$/i,function(a,p){return p+'W'}).replace(/^([nuµμmkKM]?)joules?$/i,function(a,p){return p+'J'}).replace(/^([nuµμmkKM]?)coulombs?$/i,function(a,p){return p+'C'}).replace(/^([nuµμmkKM]?)farads?$/i,function(a,p){return p+'F'}).replace(/^(seconds?|secs?)$/i,'s').replace(/^hertz$/i,'Hz')}
+function sameUnit(a,b){var f=function(x){return String(x).toLowerCase().replace(/\s+/g,'').replace(/[µμ]/g,'u').replace(/ω/g,'ohm').replace(/\.$/,'')};return f(a)===f(b)}
 function gradeNum(n,input){
  var p=parseNum(input);if(!p||!isFinite(p.v))return{ok:false,msg:'Enter a number'+(n.u?' (unit: '+n.u+')':'')};
  var eu=n.u?unitInfo(n.u):null,val;
  if(n.free){var tl=n.tol===undefined?0.01:n.tol,hit=function(x){return n.v===0?Math.abs(x)<1e-9:Math.abs(x-n.v)/Math.abs(n.v)<=tl+1e-12};return{ok:hit(p.v)||(n.pi&&/π|pi/i.test(p.u)&&hit(p.v))||(n.pi&&hit(p.v/Math.PI))}}
- if(p.u){var ui=unitInfo(p.u);
+ if(p.u){p.u=unitAlias(p.u);var ui=unitInfo(p.u);
+  if(!ui&&n.u&&!eu&&sameUnit(p.u,n.u))ui={f:1,d:eu?eu.d:''};
   if(!ui)return{ok:false,msg:'Unit not recognised'};
   if(eu&&ui.d!==eu.d)return{ok:false,msg:'Wrong kind of unit'};
-  if(!eu&&p.u&&!/^$/.test(p.u))return{ok:false,msg:'No unit needed'};
+  if(!eu&&!sameUnit(p.u,n.u||''))return{ok:false,msg:'No unit needed'};
   val=p.v*ui.f;
  }else val=p.v*(eu?eu.f:1);
  var tol=n.tol===undefined?0.02:n.tol;
@@ -609,7 +612,8 @@ function qBody(it,rev){
    h+='<button class="'+cls+'" data-oi="'+oi+'"'+(rev?' disabled':'')+' aria-pressed="'+sel+'"><b>'+'ABCDEF'[k]+'</b><span>'+esc(q.o[oi])+'</span></button>'});h+='</div>'}
  else if(q.type==='short'){
   var ph=q.num?(q.num.u?'Number and unit':'Number'):'Your answer';
-  h+='<div class="ans"><input id="sv" type="text" inputmode="'+(q.num?'text':'text')+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(ph)+'" value="'+esc(it.val)+'"'+(rev?' disabled class="'+(it.ok?'ok':'bad')+'"':'')+'></div>'}
+  var uh=q.num?(q.num.u||((/^\s*[-\u2212+]?[\d.,]+(?:\s*[\u00d7x*]\s*10\^?[-\u2212+]?\d+)?\s*(.*)$/.exec(q.num.show||'')||[])[1]||'')):'';if(uh.length>14)uh='';
+  h+='<div class="ans"><input id="sv" type="text" inputmode="'+(q.num?'text':'text')+'" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="svh" placeholder="'+esc(ph)+'" value="'+esc(it.val)+'"'+(rev?' disabled class="'+(it.ok?'ok':'bad')+'"':'')+'>'+(q.num&&!rev?'<p class="small mute" id="svh">'+(uh?'Type just the number. Answer in <b>'+esc(uh)+'</b>.':'Type just the number.')+' Fractions like 3/4 and 2×10^5 work.</p>':'')+'</div>'}
  else if(q.type==='order'){
   var n=q.items.length,ds=!!rev;
   h+='<div class="ord" role="group" aria-label="Put these in order"><div class="ordh"><b>First</b><span class="small mute">Put the steps in order, top to bottom</span></div><ol class="slots">';
@@ -5526,7 +5530,7 @@ var _am=afterMe;afterMe=function(){_am.apply(this,arguments);if(sub.me!=='settin
  $('cs-dg').onchange=function(){C.dg=this.checked?1:0;sc();if(!C.dg){try{localStorage.removeItem(DK)}catch(e){}res=null}route()};
  if($('cs-run'))$('cs-run').onclick=function(){res=scan();route()};
  if($('cs-clr'))$('cs-clr').onclick=function(){try{localStorage.removeItem(DK)}catch(e){}res=null;route()};
- if($('cs-send'))$('cs-send').onclick=function(){var o={device:res||scan(),errors:log(),v:'b2bf665e'};fetch('/api/diag',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){toast(r.ok?'Thanks, sent':'Could not send right now')}).catch(function(){toast('Could not send right now')})}};
+ if($('cs-send'))$('cs-send').onclick=function(){var o={device:res||scan(),errors:log(),v:'5f5e97f7'};fetch('/api/diag',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){toast(r.ok?'Thanks, sent':'Could not send right now')}).catch(function(){toast('Could not send right now')})}};
 if(C.pg)setCookie(1);
 })();
 
