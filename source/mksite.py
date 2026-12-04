@@ -438,6 +438,9 @@ if N=='Skyvolt':
     CSS+=_cr.CSS
     W('guides/crash-course/index.html',page('guides/crash-course','Crash course: Circuit Lab, Meteorology, Hovercraft · '+N,_cr.BODY,'Simplified 2027 rules, formulas, hands-on tips and printable binder sheets for Circuit Lab, Meteorology and Hovercraft.',tail='<script src="/binder.js"></script>'))
     W('guides/crash-course/binder/index.html',page('guides/crash-course/binder','Binder sheets · '+N,_cr.BINDER,'Printable binder sheets for Circuit Lab, Meteorology and Hovercraft.',tail='<script src="/binder.js"></script>'));W('binder.js',_cr.JS)
+    import deep as _dp, os as _os
+    W('guides/crash-course/deep-dive/index.html',page('guides/crash-course/deep-dive','Deep-dive sheets · '+N,_dp.INTRO,'Sixteen printable pages: Circuit Lab and Meteorology formulas, methods and facts.',tail='<script src="/binder.js"></script>'))
+    if _os.path.exists(K+'src/deep-dive.pdf'):shutil.copy(K+'src/deep-dive.pdf',out+'/guides/crash-course/deep-dive.pdf')
     import os as _os
     if _os.path.exists(K+'src/binder.pdf'):shutil.copy(K+'src/binder.pdf',out+'/guides/crash-course/binder.pdf')
 CSS+='''.um{position:relative;display:inline-block}.umm{position:absolute;right:0;top:calc(100% + 6px);min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;z-index:60}.umm a,.umm button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;color:var(--tx);background:none;border:0;font:inherit;text-decoration:none;cursor:pointer}.umm a:hover,.umm button:hover,.umm a:focus-visible,.umm button:focus-visible{background:var(--soft)}.umh{padding:8px 12px;font-weight:800;border-bottom:1px solid var(--line);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis}'''
