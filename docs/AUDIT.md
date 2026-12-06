@@ -235,3 +235,7 @@ The Compatibility workflow (Playwright: Chromium, Firefox, WebKit on Ubuntu, Win
 ## 35.0 Advanced tier
 - Mira Loma result: Circuit Lab 12th (exam near Division C), Meteorology 14th (easy exam), Hovercraft 1st (98.1).
 - 113 new questions with computed answers (RC, dielectrics, charge sharing, Hall, transformers, multi-loop, Thevenin, diode thresholds; RH, mixing ratio, parcel, CAPE, shear, Vrot, beam height, geostrophic wind, rational method, wind chill). chkall bad 0.
+
+## 36.0
+- mkscio.py writes c11.json and m9.json; each run lists its own ids under `del` so re-runs refresh items. Binary answer converted to multiple choice (digits parsed as a decimal number). Station-model pressure items use tol 0.006.
+- Deep-dive overflow check at 1280 and 390 wide: none, 29 pages.
