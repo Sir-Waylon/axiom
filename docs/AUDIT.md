@@ -231,3 +231,7 @@ The Compatibility workflow (Playwright: Chromium, Firefox, WebKit on Ubuntu, Win
 ## 33.3 Input-able answers and past-test questions
 - Audit of all 1,547 + 568 short answers: stems did not say which unit to type (mA vs A) and typing a free-text unit such as km was rejected. Fix in engine3: unit hint under the box, unit aliases, exact display-unit match.
 - 52 new questions (src/mkpast.py) from the topics of a real past invitational, rewritten, with typeable numeric answers and units in the stem.
+
+## 35.0 Advanced tier
+- Mira Loma result: Circuit Lab 12th (exam near Division C), Meteorology 14th (easy exam), Hovercraft 1st (98.1).
+- 113 new questions with computed answers (RC, dielectrics, charge sharing, Hall, transformers, multi-loop, Thevenin, diode thresholds; RH, mixing ratio, parcel, CAPE, shear, Vrot, beam height, geostrophic wind, rational method, wind chill). chkall bad 0.
