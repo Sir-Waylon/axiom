@@ -239,3 +239,8 @@ The Compatibility workflow (Playwright: Chromium, Firefox, WebKit on Ubuntu, Win
 ## 36.0
 - mkscio.py writes c11.json and m9.json; each run lists its own ids under `del` so re-runs refresh items. Binary answer converted to multiple choice (digits parsed as a decimal number). Station-model pressure items use tol 0.006.
 - Deep-dive overflow check at 1280 and 390 wide: none, 29 pages.
+
+## 37.0 rulebook audit
+- Binder: Major Third type scale from 11pt, two families (Bitter, Fira Sans), 4/8 spacing tokens, 1 in punch margin, hairlines, tabular figures, right-aligned numeric tables, rows never split, headings keep with content, text labels with colour (badges, tab numbers), contrast >= 4.5:1 checked by token.
+- Site fixes: #000 replaced; transitions limited to transform.
+- Known deviations (design choice, not changed): 2px card borders and 3D buttons on the trainer UI; some 3px/5px paddings in tables.

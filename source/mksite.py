@@ -60,8 +60,8 @@ header .in{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding-
 .logo svg{width:34px;height:34px}
 nav ul{display:flex;gap:4px 16px;flex-wrap:wrap;list-style:none;margin:0;padding:0}nav a{color:var(--tx);text-decoration:none;font-weight:600;padding:10px 4px;display:inline-block;min-height:44px}nav a:hover,nav a[aria-current]{color:var(--acc);text-decoration:underline}
 .sp{flex:1}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:14px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);font:700 1rem/1 inherit;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--pri) 55%%,#000);transition:transform .12s,box-shadow .12s}
-.btn:hover{transform:translateY(1px);box-shadow:0 3px 0 color-mix(in srgb,var(--pri) 55%%,#000)}.btn:active{transform:translateY(4px);box-shadow:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:14px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);font:700 1rem/1 inherit;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--pri) 55%%,var(--tx));transition:transform .12s cubic-bezier(.16,1,.3,1)}
+.btn:hover{transform:translateY(1px);box-shadow:0 3px 0 color-mix(in srgb,var(--pri) 55%%,var(--tx))}.btn:active{transform:translateY(4px);box-shadow:none}
 .btn.sec{background:transparent;color:var(--tx);border-color:var(--line);box-shadow:none}.btn.sec:hover{border-color:var(--pri)}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
 .hero{padding-block:56px 40px;display:grid;gap:32px;grid-template-columns:1.1fr .9fr;align-items:center}
@@ -443,12 +443,26 @@ if N=='Skyvolt':
 <div class="grid">
 <section class="card"><h2>Skyvolt</h2><p>Electricity and weather.</p><ul><li><strong>Voltaic</strong>: Circuit Lab B practice, from basics to near Division C level.</li><li><strong>Stratus</strong>: Meteorology B practice on severe weather and storms.</li><li>Hovercraft calculators and a crash course with printable binder sheets.</li></ul><p><a class="btn" href="{'/app/' if N=='Skyvolt' else '#'}" {'data-sister' if N!='Skyvolt' else ''}>Open Skyvolt</a></p></section>
 <section class="card"><h2>Axiom</h2><p>Math and physics.</p><ul><li><strong>Apex</strong>: algebra, geometry with hundreds of proofs, trigonometry.</li><li><strong>Quanta</strong>: physics from mechanics to E and M, with interactive labs.</li></ul><p><a class="btn" href="{'/app/' if N=='Axiom' else '#'}" {'data-sister' if N!='Axiom' else ''}>Open Axiom</a></p></section></div>
-<h2>Competition guides</h2><ul class="chips"><li><a class="pill" href="/guides/crash-course/">Crash course</a></li><li><a class="pill" href="/guides/crash-course/deep-dive/">Deep-dive sheets (29 pages)</a></li><li><a class="pill" href="/guides/crash-course/binder/">Binder sheets</a></li><li><a class="pill" href="/guides/hovercraft/">Hovercraft calculators</a></li></ul>
+<h2>Competition guides</h2><ul class="chips"><li><a class="pill" href="/guides/crash-course/">Crash course</a></li><li><a class="pill" href="/guides/crash-course/deep-dive/">Deep-dive sheets (29 pages)</a></li><li><a class="pill" href="/guides/binders/">Binders: covers, tabs, 100+ pages</a></li><li><a class="pill" href="/guides/crash-course/binder/">Binder sheets</a></li><li><a class="pill" href="/guides/hovercraft/">Hovercraft calculators</a></li></ul>
 <h2>What every trainer shares</h2><ul><li>One account (Google sign-in) across Skyvolt and Axiom, with friends.</li><li>Worked solutions, two-level hints and a short explanation of each common trap.</li><li>A cosmetics-only shop with published odds. Nothing is ever locked behind a purchase.</li><li>Accessible design (WCAG 2.2 AA) and an <a href="/ai-disclosure/">AI disclosure</a>.</li></ul></div>'''
     W('voltaxis/index.html',page('voltaxis','Voltaxis: study trainers · '+N,HUB,'Voltaxis is a family of free Science Olympiad study trainers: Skyvolt (Circuit Lab, Meteorology) and Axiom (math and physics).'))
 
     W('guides/crash-course/deep-dive/index.html',page('guides/crash-course/deep-dive','Deep-dive sheets · '+N,_dp.INTRO,'Sixteen printable pages: Circuit Lab and Meteorology formulas, methods and facts.',tail='<script src="/binder.js"></script>'))
     if _os.path.exists(K+'src/deep-dive.pdf'):shutil.copy(K+'src/deep-dive.pdf',out+'/guides/crash-course/deep-dive.pdf')
+
+    from pypdf import PdfReader as _PR
+    _bn={}
+    for _k,_t in (('cl','Circuit Lab B'),('met','Meteorology B')):
+        _p=K+'src/binder_%s.pdf'%_k
+        if _os.path.exists(_p):
+            shutil.copy(_p,out+'/guides/binders/%s-binder.pdf'%_k) if _os.path.isdir(out+'/guides/binders') else (_os.makedirs(out+'/guides/binders',exist_ok=True),shutil.copy(_p,out+'/guides/binders/%s-binder.pdf'%_k))
+            _bn[_k]=len(_PR(_p).pages)
+    if _bn:
+        _h='<div class="wrap hc cc"><h1>Printable binders</h1><p>Two complete binders for the 2027 Division B season. Each has a cover, spine labels, a contents page, colour tab dividers, the sheets for that tab and a notes page at the end of every tab. Print in colour on Letter paper, with a 1 inch left margin for a three-hole punch. Print the dividers on card stock.</p><div class="grid">'
+        for _k,_t,_d in (('cl','Circuit Lab B','Eight tabs: rules, units and formulas, circuit solving with worked examples, components and logic, hands-on station, history, advanced, past tests and practice.'),('met','Meteorology B','Eight tabs: rules and units, tools and radar, maps and METAR, storms and tornadoes, hurricanes and winter, calculations, past test, and your team notes in full.')):
+            if _k in _bn:_h+='<section class="card"><h2>%s</h2><p>%s</p><p><strong>%d pages.</strong></p><p><a class="btn" href="/guides/binders/%s-binder.pdf">Download the PDF</a></p></section>'%(_t,_d,_bn[_k],_k)
+        _h+='</div><p class="note">Built from your Drive notes, the scio.ly Circuit Lab guide, the Meteorology 2027 Starter Pack, the 2027 sample test and the Monta Vista tests. Check numbers against your own notes.</p></div>'
+        W('guides/binders/index.html',page('guides/binders','Printable binders · '+N,_h,'Printable Circuit Lab B and Meteorology B binders with covers, tab dividers and page numbers.'))
     import os as _os
     if _os.path.exists(K+'src/binder.pdf'):shutil.copy(K+'src/binder.pdf',out+'/guides/crash-course/binder.pdf')
 CSS+='''.um{position:relative;display:inline-block}.umm{position:absolute;right:0;top:calc(100% + 6px);min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;z-index:60}.umm a,.umm button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;color:var(--tx);background:none;border:0;font:inherit;text-decoration:none;cursor:pointer}.umm a:hover,.umm button:hover,.umm a:focus-visible,.umm button:focus-visible{background:var(--soft)}.umh{padding:8px 12px;font-weight:800;border-bottom:1px solid var(--line);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis}'''
