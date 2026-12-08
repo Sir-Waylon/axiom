@@ -233,7 +233,7 @@ The Compatibility workflow (Playwright: Chromium, Firefox, WebKit on Ubuntu, Win
 - 52 new questions (src/mkpast.py) from the topics of a real past invitational, rewritten, with typeable numeric answers and units in the stem.
 
 ## 35.0 Advanced tier
-- Mira Loma result: Circuit Lab 12th (exam near Division C), Meteorology 14th (easy exam), Hovercraft 1st (98.1).
+- Invitational feedback: the Circuit Lab exam ran near Division C level and the Meteorology exam was easy.
 - 113 new questions with computed answers (RC, dielectrics, charge sharing, Hall, transformers, multi-loop, Thevenin, diode thresholds; RH, mixing ratio, parcel, CAPE, shear, Vrot, beam height, geostrophic wind, rational method, wind chill). chkall bad 0.
 
 ## 36.0
@@ -244,3 +244,8 @@ The Compatibility workflow (Playwright: Chromium, Firefox, WebKit on Ubuntu, Win
 - Binder: Major Third type scale from 11pt, two families (Bitter, Fira Sans), 4/8 spacing tokens, 1 in punch margin, hairlines, tabular figures, right-aligned numeric tables, rows never split, headings keep with content, text labels with colour (badges, tab numbers), contrast >= 4.5:1 checked by token.
 - Site fixes: #000 replaced; transitions limited to transform.
 - Known deviations (design choice, not changed): 2px card borders and 3D buttons on the trainer UI; some 3px/5px paddings in tables.
+
+## 38.0 audit (Dec 8)
+- Binder text scanned: no page numbers, no personal names, no stale tournament comparisons. Self-grade unchanged: circuit 1689, meteorology 665, bad 0.
+- Overflow check: every sheet fits one page except the team notes copy, which reproduces the source layout.
+- Key check on the Chicago 2025 test recalculated by hand; discrepancies listed on the binder sheet.
