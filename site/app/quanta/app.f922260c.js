@@ -2798,7 +2798,7 @@ viewLearn=function(){var h=withMain(_vl);
  refUnits().forEach(function(u){var w=refWhy(u.id);if(w)h=h.replace('<h3>'+esc(u.title)+'</h3>','<h3>'+esc(u.title)+' <span class="tag">Refresher</span></h3><div class="small" style="color:var(--pri-t)">'+esc(w)+'</div>')});
  return h};
 document.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('[data-rfu]');if(r){S.rfu[r.dataset.rfu]=1;save();toast&&toast('Added to your path');route();return}
- if(e.target.id==='dgs')startDiag();});
+ if(e.target.id==='dgs')(window.__startDiag||startDiag)();});
 /* placement check */
 function startDiag(){var steps=[],used=[],FT=['mcq','short','order','match','slider','angle','point','chips','graph','compass','multi','proof'],bf=function(q){return q.b!==undefined?q.b:LB[q.l]},k=0,seen={};
  ALL.forEach(function(t){var all=QS.filter(function(q){return q.t===t&&q.l<=2}).sort(function(a,b){return bf(a)-bf(b)});if(!all.length)return;var pick=null;
@@ -2811,6 +2811,206 @@ function startDiag(){var steps=[],used=[],FT=['mcq','short','order','match','sli
 var _fs=finishSess;finishSess=function(){var z=Z;var was=z&&z.fin;_fs.apply(this,arguments);if(z&&!was&&z.fin){if(z.kind==='diag'){S.dgr={};z.steps.forEach(function(s){if(s.k!=='try'||s.probe)return;var t=s.it.q.t,ok=!!s.it.ok;S.dgr[t]=ok?1:0;S.th[t]=ok?.9:-.9;S.ema[t]=ok?.8:.3;S.rn[t]=0});S.dg=today()}
   if(z.kind==='lesson'){S.ld[today()]=(S.ld[today()]||0)+1}save()}};
 var _dr=drawResults;drawResults=function(top){_dr(top);var z=Z;if(!z||z.kind!=='diag'||!z.sumDone)return;var s=$('sess'),good=[],need=[];ALL.forEach(function(t){if(S.dgr&&S.dgr[t]===1)good.push(TOP[t].name);else if(S.dgr&&S.dgr[t]===0)need.push(TOP[t].name)});var b=s.querySelector('.s-body');if(b)b.insertAdjacentHTML('afterbegin','<div class="card"><h3>Your starting point</h3>'+(need.length?'<p><b>Start with:</b> '+need.slice(0,6).map(esc).join(' · ')+'</p>':'')+(good.length?'<p><b>Already strong:</b> '+good.slice(0,8).map(esc).join(' · ')+'</p>':'')+'</div>')};
+})();
+
+/* ===== Axiom Adaptive Engine (AAE): pure functions, no DOM, no globals except AX =====
+   Inputs per answer: topic, question type, difficulty b (logit), correct, helped, milliseconds.
+   Outputs: ability (theta) with uncertainty (sd), fluency, streaks, mastery stage, next-question target.
+   Tested in Node: tests/adapt.test.mjs. Documented in docs/ADAPTIVE_ENGINE.md. */
+var AX=(function(){
+ /* median seconds a prepared 8th grader needs, by question type, at difficulty b=0 */
+ var PRI={mcq:25,multi:35,short:45,order:40,match:50,point:30,angle:35,slider:30,chips:25,graph:55,compass:60,proof:110};
+ /* chance of a right answer by luck: lets multiple choice count for less than typing an answer */
+ var GUESS={mcq:.25,multi:.06,chips:.2,slider:.1,order:.02,match:.04,point:.05,angle:.08,graph:.03,compass:.03,short:.01,proof:.03};
+ var INFO={short:1.15,proof:1.2,order:1,match:.9,mcq:.8,multi:.95,chips:.8,slider:.85,point:.95,angle:.95,graph:1,compass:1};
+ var LB={1:-1,2:0,3:1.1};
+ function sig(x){return 1/(1+Math.exp(-x))}
+ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+ function diffOf(q){return q.b!==undefined?q.b:(LB[q.l]!==undefined?LB[q.l]:0)}
+ function pCorrect(th,b,type){var g=GUESS[type]!==undefined?GUESS[type]:.05;return g+(1-g)*sig(th-b)}
+ function priorSec(type,b){return (PRI[type]||40)*Math.exp(.25*b)}
+
+ /* ---- timing: per-student baseline per question type, blended with the prior until ~6 samples ---- */
+ function newTiming(){return {}}
+ function baseline(tm,type){var s=tm&&tm[type],pm=Math.log(PRI[type]||40),pv=.4*.4;
+  if(!s||!s.n)return {m:pm,sd:Math.sqrt(pv),n:0};
+  var w=s.n/(s.n+6);return {m:pm*(1-w)+s.m*w,sd:Math.max(.3,Math.sqrt(pv*(1-w)+s.v*w)),n:s.n}}
+ /* z>0 slower than this student's usual for this type; zAbs>0 slower than the prepared-student prior */
+ function speed(tm,type,b,ms){var sec=clamp(ms/1000,.5,600),x=Math.log(sec)-.25*b,bl=baseline(tm,type);
+  return {z:clamp((x-bl.m)/bl.sd,-3,3),zAbs:clamp((x-Math.log(PRI[type]||40))/.4,-3,3),ratio:sec/priorSec(type,b)}}
+ function timingUpdate(tm,type,b,ms,ok){ /* only right answers teach the baseline: a wrong answer can be slow guessing or a rush */
+  if(!ok)return tm;var s=tm[type]||{m:Math.log(PRI[type]||40),v:.16,n:0},x=Math.log(clamp(ms/1000,.5,600))-.25*b;
+  var a=Math.max(.12,1/(s.n+1)),d=x-s.m;s.m+=a*d;s.v=(1-a)*(s.v+a*d*d);s.n=Math.min(s.n+1,60);tm[type]=s;return tm}
+
+ /* ---- per-topic state ---- */
+ function newTopic(){return {th:0,sd:1.2,n:0,ema:.5,flu:.5,s:0,ms:0,best:0,hard:[0,0],ret:0,last:0,rush:0,ty:{}}}
+ function forget(t,day){ /* uncertainty grows with days away (memory fades) */
+  if(t.last&&day>t.last)t.sd=Math.min(1.2,t.sd+.012*(day-t.last));return t}
+ /* answer: {type,b,ok,helped,ms,day}. Returns {t,delta,rush,fluency,tm}. Mutates and returns the topic state. */
+ function update(t,tm,a){
+  forget(t,a.day);
+  var b=a.b,p=pCorrect(t.th,b,a.type),sp=speed(tm,a.type,b,a.ms),helped=!!a.helped,ok=!!a.ok;
+  var rush=!ok&&!helped&&sp.ratio<.25,fl=ok&&!helped?clamp(-(sp.z+sp.zAbs)/4,-1,1):0;
+  var K=(.14+.42*t.sd)*(INFO[a.type]||1)*(helped?.5:1)*(rush?.4:1);
+  var y=ok?1:0,bonus=ok&&!helped?.25*Math.max(0,fl):0;
+  var d=K*((y+bonus)-p);
+  if(ok&&!helped&&fl<-.5)d*=.7;                 /* right but laboured: smaller gain */
+  if(ok&&!helped){t.s++;t.ms=0;if(t.s>t.best)t.best=t.s;if(t.s>=3&&p<.92)d+=Math.min(.2,.03*(t.s-2))}
+  else if(!ok){t.s=0;t.ms++;if(t.ms>=2&&!rush)d-=.12}
+  else {t.ms=0}
+  t.th=clamp(t.th+d,-3,3);
+  t.sd=Math.max(.35,t.sd*.93);
+  t.ema=t.ema*.8+(ok&&!helped?1:ok?.6:0)*.2;
+  t.flu=t.flu*.8+(ok&&!helped?(sp.ratio<=1.6?1:sp.ratio<=2.4?.5:0):0)*.2;  /* absolute speed, for timed exams */
+  if(b>=.6){t.hard[1]++;if(ok&&!helped)t.hard[0]++}
+  if(rush)t.rush++;
+  var ty=t.ty[a.type]||(t.ty[a.type]=.6);t.ty[a.type]=ty*.75+(ok&&!helped?1:ok?.6:0)*.25;
+  if(ok&&!helped&&a.gap>=3)t.ret++;
+  t.n++;t.last=a.day;timingUpdate(tm,a.type,b,a.ms,ok&&!helped);
+  return {t:t,delta:d,rush:rush,fluency:fl,tm:tm,p:p}}
+
+ /* ---- mastery stage and readiness ---- */
+ function stage(t){
+  if(t.n<3)return 'new';
+  var lb=t.th-t.sd,hardOk=t.hard[1]>=2&&t.hard[0]/t.hard[1]>=.6;
+  if(t.th>.6&&t.ema>=.8&&t.flu>=.6&&hardOk&&t.ret>=1)return 'mastered';
+  if(t.th>.4&&t.ema>=.75&&t.flu>=.5)return 'fluent';
+  if(lb>-.6&&t.ema>=.55)return 'practicing';
+  return 'learning'}
+ function pMaster(t){return sig((t.th-.2)/(.45+.5*t.sd))}   /* probability the topic is secure; wide uncertainty pulls toward .5 */
+ /* weights: {topic:w}. ready = every core topic at least .6 and the weighted mean at least .8 */
+ function readiness(tops,weights){var sw=0,s=0,low=[],unk=[];
+  for(var k in weights){var w=weights[k],t=tops[k];if(!t||t.n<3){unk.push(k);s+=w*.35;sw+=w;continue}
+   var p=pMaster(t);s+=w*p;sw+=w;if(p<.6)low.push(k)}
+  var m=sw?s/sw:0;return {score:Math.round(m*100),low:low,unknown:unk,ready:m>=.8&&!low.length&&!unk.length}}
+
+ /* ---- next question: how hard should it feel, and how to rank candidates ---- */
+ function targetP(t){
+  if(t.n<3)return .9;                        /* first questions on a topic: confidence first */
+  if(t.ms>=2)return .92;                     /* two misses: step back down and rebuild */
+  if(t.s>=5&&t.ema>=.85)return .68;          /* long hot streak: stretch */
+  if(t.flu<.4&&t.ema>=.8)return .88;         /* accurate but slow: easy volume builds speed */
+  return .8}
+ /* scaffold 0 none, 1 worked example first, 2 worked example + hint ready, 3 refresher card first */
+ function scaffold(t){var st=stage(t);
+  if(st==='new')return t.n===0?1:2;if(t.ms>=2||st==='learning'&&t.ema<.5)return 3;if(st==='learning')return 2;if(st==='practicing')return 1;return 0}
+ /* c: {t,type,b,fp,id}; ctx: {tops,tm,last:[{t,type}],due:{id:daysLate},seenRecent:{id:1},fps:[],topic?,rand} */
+ function rank(c,ctx){
+  var t=ctx.tops[c.t]||newTopic(),tg=ctx.target!==undefined?ctx.target:targetP(t),p=pCorrect(t.th,diffOf(c),c.type),s=0;
+  var W=ctx.W||{due:1,nw:.5,weak:1};
+  s-=6*Math.abs(p-tg);
+  if(ctx.due&&ctx.due[c.id]!==undefined)s+=W.due*(1+Math.min(.5,.05*ctx.due[c.id]));else if(!ctx.seen||!ctx.seen[c.id])s+=W.nw;else s-=2.5;
+  if(ctx.recent&&ctx.recent[c.id])s-=3;
+  if(c.fp&&ctx.fps&&ctx.fps.indexOf(c.fp)>-1)s-=1.5;
+  s+=.8*W.weak*(1-t.ema);                     /* weak topics first */
+  var ty=t.ty[c.type];s+=.35*(1-(ty===undefined?.6:ty));   /* practice the question format this student misses */
+  var L=ctx.last||[],l1=L[L.length-1],l2=L[L.length-2];
+  if(l1&&l1.t===c.t)s-=.7;else if(L.some(function(x){return x.t===c.t}))s-=.3;
+  if(l1&&l1.type===c.type)s-=.35;if(l1&&l2&&l1.type===c.type&&l2.type===c.type)s-=.5;   /* vary the format */
+  return s+(ctx.rand?ctx.rand()*.35:0)}
+
+ /* ---- diagnostic: 3-item staircase per topic, scored by MAP estimate on a grid ---- */
+ function map(resp){ /* resp: [{b,type,ok}] */
+  var best=0,bl=-1e9;
+  for(var th=-3;th<=3.0001;th+=.05){var ll=-(th*th)/(2*1.2*1.2);
+   resp.forEach(function(r){var p=pCorrect(th,r.b,r.type);ll+=Math.log(r.ok?p:1-p)});
+   if(ll>bl){bl=ll;best=th}}
+  return Math.round(best*100)/100}
+ function diagStart(){return {resp:[],b:0}}
+ /* after each answer returns {done,th,nextB}. step halves: .9, .6, then stop after 3 (or 2 if the first two agree strongly) */
+ function diagNext(d,r,cap){d.resp.push(r);var n=d.resp.length,step=n===1?.9:.6;cap=cap||3;
+  var agree=n>=2&&d.resp.every(function(x){return x.ok===d.resp[0].ok}),extreme=agree&&(d.resp[0].ok?d.b>=.9:d.b<=-.9);
+  if(n>=cap||(n===2&&extreme)){return {done:true,th:map(d.resp),sd:n>=3?.7:n===2?.9:1}}
+  d.b=clamp(d.b+(r.ok?step:-step),-1.8,1.8);return {done:false,nextB:d.b}}
+ function diagApply(t,res){t.th=res.th;t.sd=res.sd;t.ema=sig(res.th*1.2)*.9;t.n=Math.max(t.n,3);return t}
+ function score100(t){return Math.round(100*sig(t.th))}
+
+ return {PRI:PRI,GUESS:GUESS,sig:sig,pCorrect:pCorrect,priorSec:priorSec,diffOf:diffOf,newTopic:newTopic,newTiming:newTiming,baseline:baseline,speed:speed,timingUpdate:timingUpdate,
+  update:update,stage:stage,pMaster:pMaster,readiness:readiness,targetP:targetP,scaffold:scaffold,rank:rank,map:map,diagStart:diagStart,diagNext:diagNext,diagApply:diagApply,score100:score100,forget:forget};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=AX;
+
+/* ===== Axiom Adaptive Engine: glue between adapt_core.js (pure math) and the app =====
+   Times every question, updates per-topic ability/fluency/streaks, ranks the next question,
+   runs the staircase placement check, and shows Math Validation readiness. */
+(function(){
+if(typeof AX==='undefined')return;
+S.ax=S.ax||{tops:{},tm:{}};if(!S.ax.tops)S.ax.tops={};if(!S.ax.tm)S.ax.tm={};
+var GEO=['bas','log','par','tri','quad','sim','rt','cir','con','area','sol','crd','trn'].filter(function(t){return TOP[t]}),
+    ALG=['eq','lin','sys','exp','fac','rad','qdr'].filter(function(t){return TOP[t]}),
+    IS_APEX=GEO.length>=10&&ALG.length>=5;
+function T(t){var a=S.ax.tops[t];if(!a){a=AX.newTopic();var st=S.stat[t]||[0,0];a.th=S.th[t]||0;a.n=st[1]||0;a.ema=S.ema&&S.ema[t]!==undefined?S.ema[t]:.5;a.sd=a.n?Math.max(.45,1.2-.05*a.n):1.2;a.last=a.n?dayN()-1:0;S.ax.tops[t]=a}return a}
+window.__axTopic=T;
+/* ---- time on a question, not counting time the tab was hidden ---- */
+var hid=0,hidAt=0;
+document.addEventListener('visibilitychange',function(){if(document.hidden)hidAt=Date.now();else if(hidAt){hid+=Date.now()-hidAt;hidAt=0}});
+var AXMS={};
+function elapsed(it){if(!it.ax0)return null;var e=Date.now()-it.ax0-(hid-it.axh)-(hidAt?Date.now()-hidAt:0);return Math.max(500,Math.min(6e5,e))}
+var _ds=drawSess;drawSess=function(){var r=_ds.apply(this,arguments);try{var st=Z&&Z.steps[Z.i];if(st&&st.k==='try'&&st.it&&!st.it.done&&!st.it.ax0){st.it.ax0=Date.now();st.it.axh=hid}}catch(e){}return r};
+/* ---- update the model after every graded answer ---- */
+var _cu=coachUpdate;coachUpdate=function(q,ok,helped){
+ var t=T(q.t),prev=S.ls&&S.ls[q.id];_cu.apply(this,arguments);
+ var b=AX.diffOf(q),ms=AXMS[q.id];delete AXMS[q.id];if(ms==null)ms=AX.priorSec(q.type,b)*1000;
+ var r=AX.update(t,S.ax.tm,{type:q.type,b:b,ok:ok,helped:!!helped,ms:ms,day:dayN(),gap:prev?(Date.now()-prev)/864e5:0});
+ S.th[q.t]=Math.round(t.th*1000)/1000;S.ema[q.t]=Math.round(t.ema*1000)/1000;S.rn[q.t]=t.s;
+ if(r.rush)S.ax.rush=(S.ax.rush||0)+1};
+var _ri=resolveIt;resolveIt=function(it){var first=!it.done,st=null;
+ if(first){var e=elapsed(it);if(e!=null){it.ms=e;AXMS[it.id]=e}st=Z&&Z.steps.filter(function(s){return s.it===it})[0]}
+ var r=_ri.apply(this,arguments);if(first&&st&&st.dx&&Z&&Z.kind==='diag')diagStep(st,it);return r};
+/* ---- choose the next question ---- */
+function modeW(){var k=Z&&Z.kind;return k==='review'?{due:2,nw:.3,weak:.6}:k==='lesson'?{due:.6,nw:1.2,weak:.8}:(k==='quick'||k==='adaptive')?{due:.9,nw:.5,weak:1.5}:k==='mock'?{due:.3,nw:.6,weak:1}:{due:1,nw:.5,weak:1}}
+coachPick=function(o){
+ var ex=o.exclude||[],d=dayN(),now=Date.now(),W=modeW(),dueOn=(o.dueLeft===undefined||o.dueLeft>0),tops={},due={},recent={},seen={},fps=S.rf||[],last=[],best=null,bs=-1e9;
+ W.due=W.due*(dueOn?1:.1);
+ (o.last||[]).forEach(function(t,i){last.push({t:t,type:null})});
+ if(Z&&Z.seenQ)Z.seenQ.slice(-3).forEach(function(id,i,a){var q=QS[QI[id]];if(q){var x=last[last.length-a.length+i];if(x)x.type=q.type;else last.push({t:q.t,type:q.type})}});
+ for(var id in S.mem){var m=S.mem[id];seen[id]=1;if(m[1]<=d)due[id]=d-m[1]}
+ for(var id2 in S.ls)if(now-S.ls[id2]<20*6e4)recent[id2]=1;
+ for(var i=0;i<QS.length;i++){var q=QS[i];
+  if(o.topics&&o.topics.indexOf(q.t)<0)continue;if(ex.indexOf(q.id)>-1)continue;if(o.types&&o.types.indexOf(q.type)<0)continue;
+  if(!tops[q.t])tops[q.t]=T(q.t);
+  var s=AX.rank(q,{tops:tops,target:o.target,due:due,seen:seen,recent:recent,fps:fps,last:last,W:W,rand:Math.random});
+  if(s>bs){bs=s;best=q}}
+ return best&&best.id};
+/* ---- placement check: short staircase per topic; geometry gets up to 3 items, algebra prerequisites 1 (2 if missed) ---- */
+function pickDiag(t,b,used,lastTypes){
+ var c=QS.filter(function(q){return q.t===t&&used.indexOf(q.id)<0&&q.type!=='multi'&&q.type!=='proof'&&AX.diffOf(q)<=2});if(!c.length)return null;
+ c.forEach(function(q){q._d=Math.abs(AX.diffOf(q)-b)+(lastTypes.indexOf(q.type)>-1?.5:0)+Math.random()*.25});
+ c.sort(function(a,b2){return a._d-b2._d});return c[0].id}
+function startDiag(){
+ var focus=IS_APEX?GEO:[],probe=IS_APEX?ALG:ALL.slice(),steps=[],used=[],lt=[];
+ focus.concat(probe).forEach(function(t,i){var id=pickDiag(t,0,used,lt);if(!id)return;used.push(id);lt.push(QS[QI[id]].type);if(lt.length>2)lt.shift();
+  steps.push({k:'try',it:mkItem(id),dx:{t:t,d:AX.diagStart(),probe:focus.indexOf(t)<0,used:used}})});
+ for(var i=steps.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=steps[i];steps[i]=steps[j];steps[j]=x}
+ startSess({kind:'diag',title:'Placement check',steps:steps,nofb:true});Z.dres={};Z.dlog=[]}
+window.__startDiag=startDiag;
+function diagStep(st,it){
+ var dx=st.dx,q=it.q,b=AX.diffOf(q),r={b:b,type:q.type,ok:!!it.ok};Z.dlog.push({t:dx.t,type:q.type,b:b,ok:r.ok,ms:it.dk?null:it.ms});
+ if(it.dk){Z.dres[dx.t]={done:true,th:-1.4,sd:.8,dk:1};return}   /* said 'I have not learned this': no easier follow-ups needed */
+ var res=dx.probe&&dx.d.resp.length===0&&r.ok?(dx.d.resp.push(r),{done:true,th:AX.map(dx.d.resp),sd:1}):AX.diagNext(dx.d,r,dx.probe?2:3);
+ if(res.done){Z.dres[dx.t]=res;return}
+ var nid=pickDiag(dx.t,res.nextB,dx.used,[q.type]);if(!nid){Z.dres[dx.t]={done:true,th:AX.map(dx.d.resp),sd:1};return}
+ dx.used.push(nid);var at=Math.min(Z.steps.length,Z.i+1+Math.floor(Math.random()*5));
+ Z.steps.splice(at,0,{k:'try',it:mkItem(nid),dx:dx});Z.mains++}
+var _fs=finishSess;finishSess=function(){var z=Z,was=z&&z.fin;_fs.apply(this,arguments);
+ if(z&&!was&&z.fin&&z.kind==='diag'&&z.dres){S.dgr=S.dgr||{};
+  for(var t in z.dres){var r=z.dres[t],tp=T(t);AX.diagApply(tp,r);S.th[t]=tp.th;S.ema[t]=Math.round(tp.ema*1000)/1000;S.rn[t]=0;S.dgr[t]=tp.th>=-.2?1:0;S.mem=S.mem||{}}
+  (z.dlog||[]).forEach(function(l){if(l.ms)AX.timingUpdate(S.ax.tm,l.type,l.b,l.ms,l.ok)});
+  S.dg=today();save()}};
+/* ---- Math Validation readiness card on the Learn screen (Apex only) ---- */
+function nameList(a){return a.map(function(t){return esc(TOP[t].name)}).join(', ')}
+function readinessCard(){
+ if(!IS_APEX||!S.dg||S.dg==='skip')return '';
+ var w={};GEO.forEach(function(t){w[t]=1});ALG.forEach(function(t){w[t]=.5});
+ var tops={};for(var k in w)tops[k]=T(k);var r=AX.readiness(tops,w);
+ var weak=GEO.concat(ALG).filter(function(t){return tops[t].n>=3}).sort(function(a,b){return AX.pMaster(tops[a])-AX.pMaster(tops[b])}).slice(0,3);
+ var fl=0,n=0;GEO.forEach(function(t){if(tops[t].n>=3){fl+=tops[t].flu;n++}});fl=n?fl/n:0;
+ var pace=!n?'Answer a few more questions to measure your speed.':fl>=.6?'Your speed is on track for a timed test.':fl>=.4?'Speed is building. Short questions in a row will help.':'Accuracy first, then speed. Keep each answer calm and steady.';
+ var label=r.ready?'Ready':r.score>=60?'Getting close':'Building up';
+ return '<section class="rdy" aria-labelledby="rdyh"><div class="rdy-top"><h3 id="rdyh">Math Validation readiness</h3><p class="rdy-n"><b>'+r.score+'%</b> <span>'+label+'</span></p></div>'
+  +'<div class="rdy-bar" role="img" aria-label="'+r.score+' percent ready, '+label+'"><i style="transform:scaleX('+(r.score/100)+')"></i></div>'
+  +'<p class="small mute">'+(weak.length?'Next focus: '+nameList(weak)+'. ':'')+pace+'</p></section>'}
+window.__axReadiness=readinessCard;
 })();
 
 /* ===== format-aware personalization =====
@@ -3520,7 +3720,7 @@ function cat(){var c=S.cu;if(!c)return null;var n=0,f=0,s=0,tot=0;Object.keys(c.
  return{k:'Gap closer',d:'A mix of strong and shaky topics. Missions repair the gaps first and keep strong topics fresh.',nw:.5}}
 /* 1. the check is compulsory: only Me (settings, accessibility) opens until it is done */
 var _rt=route;route=function(){if(!done()&&cur!=='me'&&!(typeof Z!=='undefined'&&Z&&!Z.fin)){var m=$('main');[].forEach.call(document.querySelectorAll('#nav button'),function(b){b.setAttribute('aria-current',b.dataset.t===cur?'true':'false')});m.className='view-in';
-  m.innerHTML='<div class="card gate"><h2>Start with the placement check</h2><p>About 15 minutes. It decides where you start, so every lesson and practice set after it fits you.</p><ul class="plu"><li>Tap <b>I have not learned this</b> on any question. That is useful information, not a mistake.</li><li>You can pause and come back. Your answers are saved.</li><li>There is no grade.</li></ul><button class="btn" id="dgs">'+(S.dgp?'Continue':'Start the check')+'</button></div>';window.scrollTo(0,0);return}
+  m.innerHTML='<div class="card gate"><h2>Start with the placement check</h2><p>About 20 minutes. It decides where you start, so every lesson and practice set after it fits you.</p><ul class="plu"><li>Tap <b>I have not learned this</b> on any question. That is useful information, not a mistake.</li><li>You can pause and come back. Your answers are saved.</li><li>There is no grade.</li></ul><button class="btn" id="dgs">'+(S.dgp?'Continue':'Start the check')+'</button></div>';window.scrollTo(0,0);return}
  return _rt.apply(this,arguments)};
 /* 2. Today replaces the premade unit list once the plan exists */
 function mins(){return minsToday()}
@@ -5530,7 +5730,7 @@ var _am=afterMe;afterMe=function(){_am.apply(this,arguments);if(sub.me!=='settin
  $('cs-dg').onchange=function(){C.dg=this.checked?1:0;sc();if(!C.dg){try{localStorage.removeItem(DK)}catch(e){}res=null}route()};
  if($('cs-run'))$('cs-run').onclick=function(){res=scan();route()};
  if($('cs-clr'))$('cs-clr').onclick=function(){try{localStorage.removeItem(DK)}catch(e){}res=null;route()};
- if($('cs-send'))$('cs-send').onclick=function(){var o={device:res||scan(),errors:log(),v:'5f5e97f7'};fetch('/api/diag',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){toast(r.ok?'Thanks, sent':'Could not send right now')}).catch(function(){toast('Could not send right now')})}};
+ if($('cs-send'))$('cs-send').onclick=function(){var o={device:res||scan(),errors:log(),v:'e8bd20c6'};fetch('/api/diag',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){toast(r.ok?'Thanks, sent':'Could not send right now')}).catch(function(){toast('Could not send right now')})}};
 if(C.pg)setCookie(1);
 })();
 
@@ -5539,5 +5739,15 @@ if(C.pg)setCookie(1);
 var _d=drawSess;drawSess=function(){var r=_d.apply(this,arguments);try{pop()}catch(e){}return r};
 function pop(){var z=Z;if(!z||z.fin||z.kind!=='lesson')return;var c=document.querySelector('#sess .lesson-card');if(c)c.setAttribute('data-m',z.lmode||'new');
  var n=z.steps.length;if(!z._half&&n>=6&&z.i>=Math.floor(n/2)){z._half=1;var t=document.createElement('div');t.className='pkhalf';t.setAttribute('role','status');t.textContent='Halfway there! Keep going';document.body.appendChild(t);setTimeout(function(){t.remove()},2300);try{burst(false)}catch(e){}}}
+})();
+
+/* ===== readiness card on the Learn / Today screen. Loaded after today.js so it wraps the final view ===== */
+(function(){
+if(!window.__axReadiness)return;
+var _vl=viewLearn;viewLearn=function(){var h=_vl.apply(this,arguments),c=window.__axReadiness();
+ if(!c)return h;
+ var i=h.indexOf('<button class="card prc"');            /* Today screen: just above the Practice card */
+ if(i<0)i=h.indexOf('<div class="cont">');                /* older Learn screen */
+ return i<0?h+c:h.slice(0,i)+c+h.slice(i)};
 })();
 
