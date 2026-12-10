@@ -9,7 +9,7 @@ function cat(){var c=S.cu;if(!c)return null;var n=0,f=0,s=0,tot=0;Object.keys(c.
  return{k:'Gap closer',d:'A mix of strong and shaky topics. Missions repair the gaps first and keep strong topics fresh.',nw:.5}}
 /* 1. the check is compulsory: only Me (settings, accessibility) opens until it is done */
 var _rt=route;route=function(){if(!done()&&cur!=='me'&&!(typeof Z!=='undefined'&&Z&&!Z.fin)){var m=$('main');[].forEach.call(document.querySelectorAll('#nav button'),function(b){b.setAttribute('aria-current',b.dataset.t===cur?'true':'false')});m.className='view-in';
-  m.innerHTML='<div class="card gate"><h2>Start with the placement check</h2><p>About 15 minutes. It decides where you start, so every lesson and practice set after it fits you.</p><ul class="plu"><li>Tap <b>I have not learned this</b> on any question. That is useful information, not a mistake.</li><li>You can pause and come back. Your answers are saved.</li><li>There is no grade.</li></ul><button class="btn" id="dgs">'+(S.dgp?'Continue':'Start the check')+'</button></div>';window.scrollTo(0,0);return}
+  m.innerHTML='<div class="card gate"><h2>Start with the placement check</h2><p>About 20 minutes. It decides where you start, so every lesson and practice set after it fits you.</p><ul class="plu"><li>Tap <b>I have not learned this</b> on any question. That is useful information, not a mistake.</li><li>You can pause and come back. Your answers are saved.</li><li>There is no grade.</li></ul><button class="btn" id="dgs">'+(S.dgp?'Continue':'Start the check')+'</button></div>';window.scrollTo(0,0);return}
  return _rt.apply(this,arguments)};
 /* 2. Today replaces the premade unit list once the plan exists */
 function mins(){return minsToday()}
