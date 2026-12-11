@@ -3,6 +3,20 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.0 — Performance and UI polish (prompt 7) — MAJOR
+Prompt: push, then make the site as fast as possible with performance audits while keeping integrity; polish UI.
+- Audit tooling: `tests/perf.mjs` (Chromium, 4x CPU slowdown, brotli static server, median of runs, hottest functions) and `tests/serve.mjs`.
+- Pack trimmed: dropped the unused `tier` field and the `w` field when it equals the last solution step (restored at boot in `core.js`). About 45 KB brotli less, same data.
+- First paint: the page now shows a designed loading skeleton (`#boot`, removed when the app mounts), preloads the two main fonts, adds a meta description, and loads scripts with `defer`. First paint went from about 580 ms to about 140-150 ms (4x CPU slowdown, local).
+- Service worker: hashed assets and fonts are served cache-first with no background refetch (they are immutable). Navigations stay network-first. Cache name bumps with each build.
+- `_headers`: caching for katex (30 days) and icons (7 days).
+- UI: removed `transition:all`, replaced non-rulebook easings in transitions with `cubic-bezier(.16,1,.3,1)`, loading skeleton follows the 8pt grid and reduced-motion rules.
+- Tried and reverted: embedding the pack as a `JSON.parse` string (no faster, doubled heap), and JS minification (file got larger or only 5% smaller after brotli).
+- Measured (median, local): usable ~685-720 ms (unchanged, parse-bound), long task 233 ms to ~160-200 ms, TBT 183 ms to ~115-150 ms (runs are noisy). Heap unchanged at 15.4 MB.
+- Tests: adapt 19, content 17, e2e 10 all pass.
+- Not done yet: landing page render-blocking CSS/JS, further CSS audit of the bounce easings in `roster.css`. Tag pushes (`v36.1`, `v37.0`) are blocked by the environment proxy, so versions live in this file.
+- Pushed to branch `adaptive-honors-geometry`. Not deployed.
+
 ## 36.1 — Process and planning (prompt 6)
 - Added this changelog and `docs/ROADMAP.md` (outline of the later work).
 - Set the rule: push after every prompt, one entry per prompt, version names as above.
