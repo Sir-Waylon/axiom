@@ -3,6 +3,15 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.2 — Simple landing-page questions (prompt 9)
+Prompt: the repo is already connected; fix the landing page so the questions are simple, not wordy, maybe playing with triangle angles.
+- Replaced the 19 long sample cards (proofs, orbit and transformer questions) with 9 short ones plus the sign-up card.
+- New "Angles of a triangle" card: two sliders, the third angle and the sum update live, then one question.
+- Short number questions for Apex (third angle, straight line, 3-4-5 triangle, 2x + 6 = 14) and Quanta (speed, Ohm's law, current, force); Ohm's-law slider card kept with a simpler question.
+- Every answer is checked in code before it goes in the page; `tests/landing.mjs` clicks through all cards on iPad, phone and desktop sizes.
+- Cards no longer stretch to the tallest card, so short cards have no big empty gap.
+- Merged to `main` and pushed (the Cloudflare Worker builds from `main`).
+
 ## 37.1 — Cross-browser and device checks (prompt 8)
 Prompt: keep the animations (professional look); make sure it runs fast and bug-free on every OS and browser.
 - Animations kept as they were (only the earlier easing cleanup from 37.0 remains).

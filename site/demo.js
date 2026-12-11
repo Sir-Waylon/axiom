@@ -5,6 +5,9 @@ var W=320,Hh=170;
 function lin(g,x1,y1,x2,y2,c,w){return E("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:c||"currentColor","stroke-width":w||2,"stroke-linecap":"round"},g)}
 function tx(g,x,y,s,a,sz){return E("text",{x:x,y:y,"text-anchor":a||"middle","font-size":sz||12,fill:"currentColor"},g,s)}
 var D={
+tri:{s:[["A","Angle A","°",10,120,1,50],["B","Angle B","°",10,120,1,60]],f:function(v){var A=v.A,B=Math.min(v.B,170-v.A),C=180-A-B,r=Math.PI/180,c=240,h=c*Math.sin(A*r)*Math.sin(B*r)/Math.sin((A+B)*r),px=h/Math.tan(A*r),P=[[0,0],[c,0],[px,-h]],xs=P.map(function(p){return p[0]}),ys=P.map(function(p){return p[1]}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),k=Math.min(260/(x1-x0),120/(y1-y0)),ox=(W-(x1-x0)*k)/2-x0*k,oy=Hh/2-(y1+y0)*k/2+4,Q=P.map(function(p){return[ox+p[0]*k,oy+p[1]*k]});return{o:[["A",A+"°"],["B",B+"°"],["C",C+"°"],["A + B + C",(A+B+C)+"°"]],d:function(g){
+ E("polygon",{points:Q.join(" "),fill:"rgba(188,71,73,.15)",stroke:"currentColor","stroke-width":2,"stroke-linejoin":"round"},g);
+ tx(g,Q[0][0]+(Q[0][0]<30?30:18),Q[0][1]-8,A+"°","start",12);tx(g,Q[1][0]-18,Q[1][1]-8,B+"°","end",12);tx(g,Q[2][0],Q[2][1]-8,C+"°","middle",12)}}}},
 ohm:{s:[["V","Battery voltage","V",1,24,1,12],["R","Resistance","Ω",10,200,10,60]],f:function(v){var I=v.V/v.R;return{o:[["Current",(I*1000).toFixed(0)+" mA"],["Power",(v.V*I).toFixed(2)+" W"]],d:function(g){
  E("rect",{x:20,y:50,width:30,height:70,rx:4,fill:"none",stroke:"currentColor","stroke-width":2},g);tx(g,35,90,v.V+" V");lin(g,35,50,35,30);lin(g,35,30,285,30);lin(g,285,30,285,60);lin(g,285,110,285,140);lin(g,285,140,35,140);lin(g,35,140,35,120);
  var p="285,60 275,68 295,76 275,84 295,92 275,100 285,108";E("polyline",{points:p,fill:"none",stroke:"currentColor","stroke-width":2},g);tx(g,230,88,v.R+" Ω","end");
