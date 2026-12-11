@@ -36,8 +36,8 @@ main{max-width:980px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-lef
 /* base components */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
 .card+.card,.card+.seg,.seg+.card{margin-top:12px}
-.btn{background:var(--pri);color:var(--pri-ink);border:0;border-radius:14px;padding:12px 22px;font-weight:800;font-size:1rem;box-shadow:0 4px 0 color-mix(in srgb,var(--pri) 62%,#000);transition:transform .08s,box-shadow .08s,filter .15s}
-.btn:hover{filter:brightness(1.06)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--pri) 62%,#000)}
+.btn{background:var(--pri);color:var(--pri-ink);border:0;border-radius:14px;padding:12px 22px;font-weight:800;font-size:1rem;box-shadow:0 4px 0 rgba(30,28,60,.35);box-shadow:0 4px 0 color-mix(in srgb,var(--pri) 62%,#000);transition:transform .08s,box-shadow .08s,filter .15s}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(30,28,60,.35);box-shadow:0 1px 0 color-mix(in srgb,var(--pri) 62%,#000)}
 .btn.sec{background:var(--surface);color:var(--pri-t);border:1.5px solid var(--line);box-shadow:0 3px 0 var(--line)}
 .btn.ghost{background:none;color:var(--mute);box-shadow:none;padding:10px 12px}
 .btn.sm{padding:8px 14px;font-size:.9rem;border-radius:12px}.btn.block{width:100%}

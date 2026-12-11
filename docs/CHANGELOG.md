@@ -3,6 +3,15 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.1 — Cross-browser and device checks (prompt 8)
+Prompt: keep the animations (professional look); make sure it runs fast and bug-free on every OS and browser.
+- Animations kept as they were (only the earlier easing cleanup from 37.0 remains).
+- `tests/cross.mjs`: emulated iPad Pro, iPhone, Pixel, Windows and Mac user agents, reduced motion and dark mode, with the service worker on and an offline reload. All 7 pass, no console errors, no horizontal overflow.
+- Built JS and CSS lint cleanly for Safari 13, Firefox 78, Chrome 80 and Edge 88 (syntax check).
+- Added plain-colour shadow fallbacks before `color-mix()` on buttons for older Safari.
+- Limit: only Chromium is installed here and Firefox/WebKit downloads are blocked, so real Firefox and Safari runs still need a manual check.
+- Tests: adapt 19, content 17, e2e 10 pass. Pushed to the branch, not deployed.
+
 ## 37.0 — Performance and UI polish (prompt 7) — MAJOR
 Prompt: push, then make the site as fast as possible with performance audits while keeping integrity; polish UI.
 - Audit tooling: `tests/perf.mjs` (Chromium, 4x CPU slowdown, brotli static server, median of runs, hottest functions) and `tests/serve.mjs`.
