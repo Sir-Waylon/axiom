@@ -2,7 +2,7 @@
    It can be skipped at any time, and switched off for good. Shown once per topic. */
 var _ssP=startSess;
 function primerTopic(o){if(!o||o.kind!=='quick'||(S.pro&&S.pro.off))return null;var ts=o.topics||[];
- for(var i=0;i<ts.length;i++){var t=ts[i];if(mastery(t).n===0&&!(S.pro&&S.pro[t])&&window.WHY&&WHY[t])return t}return null}
+ for(var i=0;i<ts.length;i++){var t=ts[i];if(mastery(t).n===0&&!(S.pro&&S.pro[t])&&window.WHY&&WHY[t]&&!(window.__taught&&__taught(t)))return t}return null}
 function primerShow(t,go){
  var u=UN.filter(function(x){return x.id===t})[0],w=WHY[t],nm=(u&&u.title)||t,cards=[];
  if(u)u.lessons.forEach(function(L){L.cards.forEach(function(c){if(cards.length<4&&c.h&&c.t)cards.push(c)})});

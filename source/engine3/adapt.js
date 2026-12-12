@@ -40,6 +40,25 @@ coachPick=function(o){
   var s=AX.rank(q,{tops:tops,target:o.target,due:due,seen:seen,recent:recent,fps:fps,last:last,W:W,rand:Math.random});
   if(s>bs){bs=s;best=q}}
  return best&&best.id};
+/* ---- teach first: never test a topic the student has not been taught ----
+   A topic counts as taught when a lesson in it is finished, the placement check showed it is known,
+   or the student has already shown mastery. Otherwise questions from it are held back and the lesson comes first. */
+function unitOf(t){for(var i=0;i<UN.length;i++)if(UN[i].id===t)return UN[i];return null}
+function taught(t){var u=unitOf(t);if(!u||!u.lessons||!u.lessons.length)return true;
+ var us=S.un&&S.un[t];if(us&&us.d)for(var k in us.d)if(us.d[k])return true;
+ if(S.dgr&&S.dgr[t]===1)return true;
+ var m=mastery(t);return m.n>=8&&m.acc>=.75}
+window.__taught=taught;
+function firstLesson(t){var u=unitOf(t);if(!u)return null;var us=(S.un&&S.un[t]&&S.un[t].d)||{};return{u:u,L:u.lessons.filter(function(l){return !us[l.id]})[0]||u.lessons[0]}}
+var _cp0=coachPick;coachPick=function(o){var tp=(o.topics||ALL).filter(taught);if(!tp.length)return null;var o2={};for(var k in o)o2[k]=o[k];o2.topics=tp;return _cp0.call(this,o2)};
+var _di=dueIds;dueIds=function(topics){return _di.apply(this,arguments).filter(function(x){return taught(QS[QI[x[0]]].t)})};
+var _sp=startPractice;startPractice=function(topics,n){var all=topics&&topics.length?topics:ALL,tg=all.filter(taught);
+ if(!tg.length){var f=null;for(var i=0;i<all.length&&!f;i++)f=firstLesson(all[i]);
+  if(f){toast('Learn this first: '+f.u.title);return startLesson(f.u.id,f.L.id)}}
+ return _sp.call(this,tg.length?tg:all,n)};
+var _sb=startBlitz,gateOn=false,_pp=pickPool;pickPool=function(ids,n,lv){return _pp.call(this,gateOn?ids.filter(taught):ids,n,lv)};
+startBlitz=function(){var any=ALL.some(taught);if(!any){var nl=nextLesson();if(nl){toast('Learn something first: '+nl.u.title);return startLesson(nl.u.id,nl.L.id)}}
+ gateOn=true;try{return _sb.apply(this,arguments)}finally{gateOn=false}};
 /* ---- placement check: short staircase per topic; geometry gets up to 3 items, algebra prerequisites 1 (2 if missed) ---- */
 function pickDiag(t,b,used,lastTypes){
  var c=QS.filter(function(q){return q.t===t&&used.indexOf(q.id)<0&&q.type!=='multi'&&q.type!=='proof'&&AX.diffOf(q)<=2});if(!c.length)return null;

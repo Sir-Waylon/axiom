@@ -3,6 +3,18 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.4 — Teach before testing (prompt 11)
+Prompt: make sure the engine actually teaches the topics beforehand.
+- Finding: the student answered questions in topics he had never been taught (functions, trig graphs, conics and more). Mixed practice, the speed round, spaced review and the daily mission's warm-up and stretch drew from every topic, and the only guard was a short "new topic" popup that could be skipped.
+- New rule in the engine (`adapt.js`): a topic counts as taught when a lesson in it is finished, the placement check showed he knows it, or he has already shown mastery (8+ answers at 75%+). Otherwise:
+  - the question picker, mixed practice, the speed round and spaced review hold back its questions;
+  - tapping Practice on an untaught topic (or general practice with nothing taught yet) opens that topic's lesson first, with teaching cards, a worked example and a try;
+  - the daily mission already teaches the next lesson, and now only warms up and reviews on taught topics.
+- The skippable "new topic" popup no longer appears for taught topics.
+- Mock tests, unit tests and the placement check are unchanged on purpose, because they are assessments.
+- Existing progress is kept. Topics he has already learned or mastered stay open; the rest start with a lesson.
+- New test `tests/teach_first.mjs` (13 checks). All other tests still pass.
+
 ## 37.3 — Question bank adapted to real results (prompt 10)
 Prompt: view the results and adapt the question bank (only the owner's son and a few consenting friends use the site).
 - Read-only look at the live progress data: 3 accounts, one Apex save with 131 answers (66% correct). Only aggregate, per-topic numbers were used.
