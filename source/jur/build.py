@@ -1,7 +1,7 @@
 """Merge the Jurgensen-aligned Honors content into the Apex pack.   python3 build.py [out.json]
 Idempotent: always starts from the pristine pack (apex-merged.base.json is saved the first time this runs)."""
 import json, os, sys, collections, re
-import common, ch1, ch2, ch3, gproofs, gproofs2, proofq, laws, nums_a, nums_b, a2t, logic
+import common, ch1, ch2, ch3, gproofs, gproofs2, proofq, laws, nums_a, nums_b, a2t, logic, onramp
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..')
 PACK = os.path.join(SRC, 'apex-merged.json'); BASE = os.path.join(SRC, 'apex-merged.base.json')
@@ -12,7 +12,7 @@ TOPIC_NAME = {t['id']: t['name'] if 'name' in t else t.get('title', t['id']) for
 
 B = common.Bank()
 ch1.build(B); ch2.build(B); ch3.build(B)
-pids = proofq.build(B); laws.build(B); nums_a.build(B); nums_b.build(B); a2t.build(B)
+pids = proofq.build(B); laws.build(B); nums_a.build(B); nums_b.build(B); a2t.build(B); onramp.build(B)
 
 # ---- dedupe (same topic + same question text) ----
 seen, keep = set(), []

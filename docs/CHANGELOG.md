@@ -3,6 +3,16 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.3 — Question bank adapted to real results (prompt 10)
+Prompt: view the results and adapt the question bank (only the owner's son and a few consenting friends use the site).
+- Read-only look at the live progress data: 3 accounts, one Apex save with 131 answers (66% correct). Only aggregate, per-topic numbers were used.
+- Finding 1: weak topics were trig graphs, right triangles and the unit circle, laws of sines/cosines, conics, sequences and solids. They had few or no level-1 questions (trig graphs had none), so a miss had nothing gentler to fall back on.
+- Finding 2: about half of the 33 misses were "give the reason for this proof step" items, the hardest new format, plus matching and "find the mistake".
+- Added 151 verified level-1 on-ramp questions (`source/jur/onramp.py`) for trig graphs (30), unit circle/right-triangle ratios (23), right triangles (21), sequences (21), solids (20), conics (19) and laws of sines/cosines/vectors (17). Each answer is computed two ways in code. Existing question ids are unchanged (0 changed, 0 removed), so progress is kept.
+- Pack is now 7,663 questions. The adaptive engine will pick the new easy ones when a topic estimate is low.
+- Caveat: one student and 131 answers is too little to be statistical, so only the clear gaps were acted on. Re-check after more practice.
+- Tests: content 17, engine 19, end-to-end 10, cross-device 7, landing page all pass.
+
 ## 37.2 — Simple landing-page questions (prompt 9)
 Prompt: the repo is already connected; fix the landing page so the questions are simple, not wordy, maybe playing with triangle angles.
 - Replaced the 19 long sample cards (proofs, orbit and transformer questions) with 9 short ones plus the sign-up card.
