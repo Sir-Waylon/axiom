@@ -3,6 +3,13 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.5 — Landing page fixes and a Reasons toolkit for proofs (prompt 12)
+Prompt: fix the landing page and add lessons for the proof-reason questions.
+- Landing page: the two style files are now one (`site.css`), so one fewer file blocks the first paint; `cs.js` is deferred; the Back and Next buttons no longer carry a label that differs from their visible text. Lighthouse (mobile, local): Performance 99, Accessibility 100, Best Practices 96, SEO 100, CLS 0, TBT 0 ms. The only console error left is `/api/me` 404 on the static test server, which the live Worker answers.
+- Reasons toolkit: the student missed many "what is the reason for this line?" questions because no lesson taught the reasons. Every reason used in the 185 proofs (65 of them) now has a short card: what it says in plain words and when to reach for it, plus a check question built from a real proof line. Lessons `{topic}-R1…` in all 15 proof topics, placed before the proof workshops, so the mission teaches them first. "Given" is taught on the first card.
+- 116 new check questions (reasons use distractors from a different family, so a wrong option can never also be right). Existing question ids unchanged.
+- Tests: content (22 checks, incl. every reason has a card, none repeated, toolkit before workshops), engine, end-to-end, teach-first, cross-device and landing all pass.
+
 ## 37.4 — Teach before testing (prompt 11)
 Prompt: make sure the engine actually teaches the topics beforehand.
 - Finding: the student answered questions in topics he had never been taught (functions, trig graphs, conics and more). Mixed practice, the speed round, spaced review and the daily mission's warm-up and stretch drew from every topic, and the only guard was a short "new topic" popup that could be skipped.

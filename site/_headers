@@ -23,8 +23,6 @@
   Cache-Control: no-cache
 /site.css
   Cache-Control: public, max-age=3600
-/s.css
-  Cache-Control: public, max-age=3600
 /cs.js
   Cache-Control: public, max-age=3600
 /try.js

@@ -82,4 +82,24 @@ check('proof library has the new proofs', {'pj-iso', 'pj-tanseg', 'pj-pyth', 'pj
 txt = ' '.join(q['q'] for q in new)
 miss = [n for items in laws.LAWS.values() for n, _ in items if n not in txt]
 check('every syllabus law has a question', len(miss) < 3, miss)
+# 8) every reason used in a proof is taught before it is tested
+import reasons
+pool = {st[1] for pr in reasons.ALL for st in pr['steps']}
+untaught = [r for r in pool if r not in reasons.R and not r.startswith(reasons.SKIP)]
+check('every proof reason has a plain-language card', not untaught, untaught)
+units = {u['id']: [l['id'] for l in u['lessons']] for u in pack['units']}
+badorder = []
+for t in {pr['t'] for pr in reasons.ALL}:
+    ls = units[t]; rl = [i for i, l in enumerate(ls) if '-R' in l and l.split('-R')[-1].isdigit()]
+    wl = [i for i, l in enumerate(ls) if l.startswith(t + '-H') and l[len(t) + 2:].isdigit() and l != t + '-H9' and l != t + '-H2']
+    if not rl or (wl and min(wl) < max(rl)): badorder.append(t)
+check('a Reasons toolkit lesson comes before the proof workshops in every proof topic', not badorder, badorder)
+lone = [l['id'] for u in pack['units'] for l in u['lessons'] if '-R' in l['id'] and len(l['cards']) < 2]
+check('no one-card toolkit lessons', not lone, lone)
+rq = [q for q in new if q['fp'].startswith('rsn-') and q['fp'] != 'rsn-given']
+wrongfam = [q['id'] for q in rq if any(reasons.proofq.grp(w) == reasons.proofq.grp(q['o'][0]) for w in q['o'][1:] if w in pool)]
+check('toolkit check questions use distractors from other families', not wrongfam, wrongfam[:5])
+got = collections.Counter((u['id'], c['h']) for u in pack['units'] for l in u['lessons'] if '-R' in l['id'] and l['id'].split('-R')[-1].isdigit() for c in l['cards'])
+lost = [(t, r) for t in sorted({pr['t'] for pr in reasons.ALL}) for r in reasons.toolkit(t) if (t, r) not in got]
+check('every reason used in each topic has a toolkit card, none repeated', not lost and all(v == 1 for v in got.values()), lost[:4])
 print(f"\n{ok} content checks passed")

@@ -1,7 +1,7 @@
 """Merge the Jurgensen-aligned Honors content into the Apex pack.   python3 build.py [out.json]
 Idempotent: always starts from the pristine pack (apex-merged.base.json is saved the first time this runs)."""
 import json, os, sys, collections, re
-import common, ch1, ch2, ch3, gproofs, gproofs2, proofq, laws, nums_a, nums_b, a2t, logic, onramp
+import common, ch1, ch2, ch3, gproofs, gproofs2, proofq, laws, nums_a, nums_b, a2t, logic, onramp, reasons
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..')
 PACK = os.path.join(SRC, 'apex-merged.json'); BASE = os.path.join(SRC, 'apex-merged.base.json')
@@ -12,7 +12,7 @@ TOPIC_NAME = {t['id']: t['name'] if 'name' in t else t.get('title', t['id']) for
 
 B = common.Bank()
 ch1.build(B); ch2.build(B); ch3.build(B)
-pids = proofq.build(B); laws.build(B); nums_a.build(B); nums_b.build(B); a2t.build(B); onramp.build(B)
+pids = proofq.build(B); laws.build(B); nums_a.build(B); nums_b.build(B); a2t.build(B); onramp.build(B); reasons.make_questions(B)
 
 # ---- dedupe (same topic + same question text) ----
 seen, keep = set(), []
@@ -54,6 +54,19 @@ def add_lesson(t, lid, title, blurb, cards):
 by_topic_p = collections.defaultdict(list)
 for p in ALLP.values():
     if p['id'] not in attached: by_topic_p[p['t']].append(p['id'])
+def rcard(t, r):
+    says, cue = reasons.R[r]; fp = reasons.slug(r)
+    qid = next((q['id'] for q in keep if q['fp'] == fp and q['t'] == t), None)
+    return {'h': r, 't': f"{says} Reach for it when {cue}", 'q': qid}
+for t in sorted(by_topic_p):
+    tk = reasons.toolkit(t)
+    gv = next((q['id'] for q in keep if q['fp'] == 'rsn-given' and q['t'] == t), None)
+    cards = ([{'h': 'Given', 't': 'Given means the problem handed you this fact. Every proof starts with the givens, and you never have to prove them.', 'q': gv}] if gv else []) + [rcard(t, r) for r in tk]
+    cards = [c for c in cards if c.get('q') in kept_ids]
+    chunks = [cards[j:j + 4] for j in range(0, len(cards), 4)]
+    if len(chunks) > 1 and len(chunks[-1]) == 1: last = chunks.pop(); chunks[-1] += last          # never leave a lesson with a single card
+    for n, ch in enumerate(chunks, 1):
+        add_lesson(t, f'{t}-R{n}', 'Reasons toolkit' + (f' {n}' if len(chunks) > 1 else ''), 'What each reason in a proof means and when to use it, one at a time.', ch)
 for t, ids in by_topic_p.items():
     for i in range(0, len(ids), 4):
         add_lesson(t, f'{t}-H{i // 4 + 1}', 'Proof workshop' + (f' {i // 4 + 1}' if len(ids) > 4 else ''), 'Two-column proofs, one reason at a time. Every line is checked on real figures.', [pcard(x) for x in ids[i:i + 4]])
