@@ -1,7 +1,7 @@
 """Merge the Jurgensen-aligned Honors content into the Apex pack.   python3 build.py [out.json]
 Idempotent: always starts from the pristine pack (apex-merged.base.json is saved the first time this runs)."""
 import json, os, sys, collections, re
-import common, ch1, ch2, ch3, gproofs, gproofs2, proofq, laws, nums_a, nums_b, a2t, logic, onramp, reasons
+import common, ch1, ch2, ch3, gproofs, gproofs2, proofq, laws, nums_a, nums_b, a2t, logic, onramp, reasons, bridges, curriculum, tagmis
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..')
 PACK = os.path.join(SRC, 'apex-merged.json'); BASE = os.path.join(SRC, 'apex-merged.base.json')
@@ -13,6 +13,7 @@ TOPIC_NAME = {t['id']: t['name'] if 'name' in t else t.get('title', t['id']) for
 B = common.Bank()
 ch1.build(B); ch2.build(B); ch3.build(B)
 pids = proofq.build(B); laws.build(B); nums_a.build(B); nums_b.build(B); a2t.build(B); onramp.build(B); reasons.make_questions(B)
+bridge_ids = bridges.build(B)   # appended last so every earlier question id stays the same
 
 # ---- dedupe (same topic + same question text) ----
 seen, keep = set(), []
@@ -50,7 +51,9 @@ def rule_head(sol0):
 def add_lesson(t, lid, title, blurb, cards):
     cards = [c for c in cards if c.get('q') in kept_ids]
     if not cards: return
-    u = next(u for u in pack['units'] if u['id'] == t); u['lessons'].append({'id': lid, 'title': title, 'blurb': blurb, 'cards': cards})
+    u = next(u for u in pack['units'] if u['id'] == t)
+    while any(l['id'] == lid for l in u['lessons']): lid += 'b'   # lesson ids must be unique: progress is stored per id (tri-H2 used to appear twice)
+    u['lessons'].append({'id': lid, 'title': title, 'blurb': blurb, 'cards': cards})
 by_topic_p = collections.defaultdict(list)
 for p in ALLP.values():
     if p['id'] not in attached: by_topic_p[p['t']].append(p['id'])
@@ -115,6 +118,16 @@ for term, d in [("modus ponens", "From P → Q and P, conclude Q."), ("modus tol
                 ("contrapositive", "Swap and negate: 'if not q, then not p'. It always matches the original statement."), ("geometric mean", "For positive a and b, the geometric mean is √(ab)."),
                 ("apothem", "The perpendicular distance from the center of a regular polygon to a side."), ("midsegment", "A segment joining the midpoints of two sides of a triangle.")]:
     if term not in have_g: gl.append([term, d])
+
+# ---- multi-track: bridge lessons at the start of the unit they lead into, then track / prerequisites on everything ----
+for uid, les in bridges.lessons(bridge_ids):
+    u = next(x for x in pack['units'] if x['id'] == uid)
+    assert all(l['id'] != les['id'] for l in u['lessons'])
+    u['lessons'].insert(0, les)
+curriculum.stamp(pack)
+tag_stats = tagmis.apply(pack['questions'])
+curriculum.validate(pack)
+print('distractor tags', tag_stats)
 
 # ---- validation ----
 qs = {q['id']: q for q in pack['questions']}

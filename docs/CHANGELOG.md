@@ -3,6 +3,27 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.7 — One class, three tracks (prompt 14)
+Prompt: build multi-track support (Geometry, Algebra 2, Trig) in one class with the hardcoded adaptive, question, explanation, UI and performance rules.
+Audit gaps found first: no track or prerequisite metadata and no bridges; no per-question hints or hint UI; misses not classified or scheduled by cause; distractors not tied to named mistakes and no trap or close-versus-wrong feedback; whole state written to storage on every answer and reference tools not lazy.
+- **Metadata:** every topic, unit, lesson and question carries `track` and `prerequisites[]` (`source/jur/curriculum.py`, acyclic and checked at build). Question copies equal to their topic's are rebuilt at boot, so the shipped pack stays lean.
+- **Bridges:** six bridge nodes with a lesson each at the start of the unit they lead into: right triangles to the unit circle, unit circle to sine waves, coordinates to transformations, transformations to function shifts, distance formula to circles, right triangles to the laws of sines and cosines. 53 new questions, all answers computed in code, mixing direct solve, spot-the-error, which-method and picture-to-equation. Every wrong option is one distinct named mistake; two hints, a "Watch out for" line and a "Why" on every step.
+- **Lesson flow for all lessons:** goal line and prerequisite check, then learn, worked example, guided practice, mastery check.
+- **Hints:** two progressive hints for all 8,025 questions (authored for the new ones; for older ones the study card, then the first solution step with any result cut off). A test checks that no hint contains the answer. Drawer plus `H` key.
+- **Error reasons and review:** each miss is classified as conceptual, reading or execution (from the named distractor, sign/unit/near-miss numbers, and answer speed), shown as Close or Needs review with a next step, logged in `S.err`, and scheduled 2, 3 or 4 days out by cause, then 7 days, then cleared after two good reviews. Review queue card on Today lists weak skills.
+- **Interleaving:** 20-30% of topic practice comes from earlier skills it builds on.
+- **UI:** track badges, collapsible Hints and Reference drawers (formula sheet per track, unit circle with all 16 special angles), `H` for hints, digits 1-9 pick a choice, Enter checks or continues. `**pivot word**` bold supported in explanations, and cards can carry an SVG.
+- **Performance:** the reference tools are a separate lazily loaded file; saves are batched (700 ms, flushed on leaving) instead of one write per answer. Local audit unchanged (first paint 124 ms).
+- **Fix:** two lessons in the triangles unit shared the id `tri-H2`, so finishing one marked both done. The second is now `tri-H2b`.
+- Older multiple-choice questions: 742 of 1,271 now have tagged distractors (mostly the coarse "confused with a similar reason"); the other 529 are untagged, so a miss on them counts as a conceptual miss. Not done: per-track splitting of the question bank, and track badges on the Course list.
+- Tests: new `tests/multitrack.mjs` (metadata, bridges, hints on every question, classification, 2-7 day schedule, interleave ratio, lesson flow, drawers, shortcuts, saves) and extra content checks; all older suites pass.
+
+## 37.6 — Same-type mastery loop (prompt 13)
+Prompt: ask the same question type again and again when it is wrong, to make sure of real mastery.
+- A miss now schedules fresh questions of the same topic, type and family a few steps later, until two in a row are right. A second miss switches to easier siblings. After five failed tries the loop pauses for that session and stays open, so later sessions start with that skill (`S.ax.loop`). Mock tests and the placement check are exempt.
+- Fixed while testing: questions shown as other widgets (type `tune`) were not matched; the loop now uses the pack's own question type.
+- Test: `tests/mastery_loop.mjs`.
+
 ## 37.5 — Landing page fixes and a Reasons toolkit for proofs (prompt 12)
 Prompt: fix the landing page and add lessons for the proof-reason questions.
 - Landing page: the two style files are now one (`site.css`), so one fewer file blocks the first paint; `cs.js` is deferred; the Back and Next buttons no longer carry a label that differs from their visible text. Lighthouse (mobile, local): Performance 99, Accessibility 100, Best Practices 96, SEO 100, CLS 0, TBT 0 ms. The only console error left is `/api/me` 404 on the static test server, which the live Worker answers.

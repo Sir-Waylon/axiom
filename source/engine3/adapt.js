@@ -59,6 +59,40 @@ var _sp=startPractice;startPractice=function(topics,n){var all=topics&&topics.le
 var _sb=startBlitz,gateOn=false,_pp=pickPool;pickPool=function(ids,n,lv){return _pp.call(this,gateOn?ids.filter(taught):ids,n,lv)};
 startBlitz=function(){var any=ALL.some(taught);if(!any){var nl=nextLesson();if(nl){toast('Learn something first: '+nl.u.title);return startLesson(nl.u.id,nl.L.id)}}
  gateOn=true;try{return _sb.apply(this,arguments)}finally{gateOn=false}};
+/* ---- mastery loop: a miss keeps the same kind of question coming until it sticks ----
+   A "skill" is topic + question type + generator family. After a miss, fresh questions of the SAME skill are
+   scheduled (3, then 4 steps later) until the student gets LOCK in a row right on fresh questions.
+   Easier siblings are preferred after a second miss. After 5 failed tries the loop pauses for the session
+   and stays open, so the next sessions start with that skill first. Mock tests and the placement check are exempt. */
+var LOCK=2,LTRY=5,LCAP=14;
+function loops(){S.ax=S.ax||{};return S.ax.loop||(S.ax.loop={})}
+function ot(q){var o=QS[QI[q.id]];return o?o.type:q.type}   /* the pack's question type: some questions are shown as other widgets (e.g. tune) */
+function lkey(q){return q.t+'|'+ot(q)+'|'+(q.fp||'')}
+function loopOn(){return Z&&!Z.nofb&&Z.kind!=='mock'&&Z.kind!=='diag'}
+function sibling(q,easier,avoid){var best=null,bs=-1e9,qw=W3(q.q);
+ QS.forEach(function(c){if(c.id===q.id||c.t!==q.t||c.type!==ot(q)||avoid.indexOf(c.id)>-1)return;
+  var s=(c.fp===q.fp?6:0)+overlap(qw,W3(c.q))*.5+(S.seen[c.id]?-2:1)+(easier?(c.l<q.l?3:c.l===q.l?0:-4):(c.l<=q.l?1:-3))+Math.random();
+  if(s>bs){bs=s;best=c}});return best&&best.id}
+function loopAvoid(){var a=(Z.seenQ||[]).slice();Z.steps.forEach(function(st){if(st.it)a.push(st.it.id)});return a}
+function loopResult(it){if(!loopOn()||!it.q||it.scaf)return;var L=loops(),k=lkey(it.q),e=L[k];
+ if(it.ok){if(e&&e.open){e.ok++;e.last=Date.now();if(e.ok>=LOCK){e.open=0;e.stuck=0;e.done=Date.now();Z.loopLocked=(Z.loopLocked||0)+1;toast('Locked in: '+((TOP[it.q.t]||{}).name||'that skill'))}}return}
+ if(!e)e=L[k]={t:it.q.t,ty:ot(it.q),fp:it.q.fp||'',ok:0,miss:0,tries:0};
+ e.miss++;e.ok=0;e.last=Date.now();if(e.open)e.tries++;e.open=1;e.stuck=0}
+window.loopNext=function(it){if(!loopOn()||!it.done||!it.q||it.scaf)return false;var L=loops(),k=lkey(it.q),e=L[k];if(!e||!e.open)return false;
+ if(e.tries>=LTRY){e.stuck=1;Z.loopStop=Z.loopStop||{};if(!Z.loopStop[k]){Z.loopStop[k]=1;toast('This one needs more practice. We will start with it next time.')}return false}
+ if((Z.loopN||0)>=LCAP)return false;
+ for(var i=Z.i+1;i<Z.steps.length;i++)if(Z.steps[i].loopk===k)return true;
+ var sid=sibling(it.q,e.miss>=2,loopAvoid());if(!sid)return false;
+ var need=Math.max(1,LOCK-e.ok),at=Math.min(Z.steps.length,Z.i+1+(e.tries?3:2)+(e.ok?1:0));
+ Z.seenQ&&Z.seenQ.push(sid);Z.loopN=(Z.loopN||0)+1;
+ Z.steps.splice(at,0,{k:'try',it:mkItem(sid),follow:true,loopk:k,loopn:need});return true};
+var _ri2=resolveIt;resolveIt=function(it){var first=!it.done;_ri2.call(this,it);if(first&&it.done)loopResult(it)};
+function openLoopPick(o){if(!Z||!loopOn()||(Z.loopPick||0)>=3)return null;var L=loops(),ex=(o&&o.exclude)||[],best=null,bt=-1;
+ for(var k in L){var e=L[k];if(!e.open||!taught(e.t)||(o&&o.topics&&o.topics.indexOf(e.t)<0))continue;
+  var q=null;for(var i=0;i<QS.length;i++){if(QS[i].t===e.t&&QS[i].type===e.ty&&QS[i].fp===e.fp){q=QS[i];break}}
+  if(!q)continue;var sid=sibling(q,e.miss>=2,ex.concat(loopAvoid()));if(sid&&e.last>bt){bt=e.last;best=sid}}
+ if(best)Z.loopPick=(Z.loopPick||0)+1;return best}
+var _cp1=coachPick;coachPick=function(o){return openLoopPick(o)||_cp1.call(this,o)};
 /* ---- placement check: short staircase per topic; geometry gets up to 3 items, algebra prerequisites 1 (2 if missed) ---- */
 function pickDiag(t,b,used,lastTypes){
  var c=QS.filter(function(q){return q.t===t&&used.indexOf(q.id)<0&&q.type!=='multi'&&q.type!=='proof'&&AX.diffOf(q)<=2});if(!c.length)return null;

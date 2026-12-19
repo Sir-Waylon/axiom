@@ -23,6 +23,7 @@ function answered(it){var q=it.q;
  if(q.type==='short')return it.val.trim().length>0;
  if(q.type==='order')return it.seq.length===q.items.length;
  if(q.type==='match')return cnt(it.mp)===q.pairs.length;return false}
+function mdb(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}   /* **pivot word** is the only emphasis allowed in explanations */
 function W3(s){var o={};(String(s).toLowerCase().match(/[a-z0-9µΩ°]{3,}/g)||[]).forEach(function(w){o[w]=1});return o}
 function overlap(a,b){var n=0;for(var k in a)if(b[k])n++;return n}
 /* the study card that best matches a question */
@@ -166,7 +167,7 @@ function drawSess(){
  var st=z.steps[z.i],top='<div class="s-top"><button class="iconbtn" id="sx" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="prog"><i style="width:'+(z.fin?100:Math.min(100,100*z.doneM/Math.max(1,z.adaptive?Math.max(z.mains,z.N||0):z.mains)))+'%"></i></div>'+(z.secs&&!z.fin?'<span class="timer" id="tm">–</span>':'')+(qm?'<button class="iconbtn" id="smn" aria-label="Question menu" aria-haspopup="true" aria-expanded="'+!!z.menu+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'</div>'+(qm&&z.menu?'<div class="smenu" role="menu">'+(STUDY&&!z.auto?'<button class="mi" id="help" role="menuitem">Show an example</button>':'')+(window.confRow?'<div class="mi2">'+confRow(z.steps[z.i].it)+'</div>':'')+'</div>':''),h=top+'<div class="s-body">',sheet='';
  if(z.fin)return drawResults(top);
  if(st.k==='card'){var c=st.c;
-  h+='<div class="card lesson-card"><div class="row" style="margin-bottom:6px">'+mascot(S.cos.on.av,'think',52)+'<span class="tag">'+esc(st.ut||(z.unit&&z.unit.title)||z.title||'')+'</span></div><h2>'+esc(c.h)+'</h2><p class="lc">'+esc(c.t)+'</p>'+(c.f?'<div class="fml">'+esc(c.f)+'</div>':'')+'</div>';
+  h+='<div class="card lesson-card"><div class="row" style="margin-bottom:6px">'+mascot(S.cos.on.av,'think',52)+'<span class="tag">'+esc(st.ut||(z.unit&&z.unit.title)||z.title||'')+'</span></div><h2>'+esc(c.h)+'</h2><p class="lc">'+mdb(c.t)+'</p>'+(c.f?'<div class="fml">'+esc(c.f)+'</div>':'')+(c.svg?'<div class="figw">'+c.svg+'</div>':'')+'</div>';
   var nx=z.steps[z.i+1];sheet='<div class="sheet plain"><div class="sheet-in"><div><button class="btn block" id="go">'+(nx&&nx.k==='try'?'Try it':'Continue')+'</button></div></div></div>'}
  else if(st.k==='explain'){var it=st.it,q=it.q,hc=helpCard(q);
   if(st.ex){var q2=st.it.q;h+='<div class="card explain"><div class="row">'+mascot(S.cos.on.av,'think',52)+'<h2>Worked example</h2></div>'+(q2.svg?'<div class="fig">'+q2.svg+'</div>':'')+'<p class="lc" style="font-size:1.1rem"><b>'+esc(q2.q)+'</b></p>';
@@ -175,7 +176,7 @@ function drawSess(){
   else if(st.simple){var qs=st.it.q,hs=helpCard(qs),mn=qs.type==='mcq'||qs.type==='multi'?st.it.sel.map(function(i){return qs.o[i]}).join('; '):qs.type==='short'?st.it.val:'',sl=qs.sol&&qs.sol.length?qs.sol:(qs.w?[qs.w]:[]);
    h+='<div class="card explain"><div class="row">'+mascot(S.cos.on.av,st.it.ok?'cheer':'think',52)+'<h2>'+(st.it.ok?'Why that works':'How to get it')+'</h2></div>'+(qs.svg?'<div class="fig">'+qs.svg+'</div>':'')+'<p class="lc" style="font-size:1.05rem"><b>'+esc(qs.q)+'</b></p><p class="small mute">'+(mn?'You answered <b>'+esc(mn)+'</b>. ':'')+'Correct: <b>'+esc(ansText(qs))+'</b></p>';
    if(hs)h+='<div class="step"><b>Key idea · '+esc(hs.h)+'</b><p class="lc" style="font-size:1.05rem">'+esc(hs.t)+'</p>'+(hs.f?'<div class="fml">'+esc(hs.f)+'</div>':'')+'</div>';
-   sl.forEach(function(t,k){h+='<div class="step"><b>Step '+(k+1)+'</b> '+esc(t)+'</div>'});if(qs.w&&sl.length>1)h+='<p class="small"><b>In one line:</b> '+esc(qs.w)+'</p>';
+   sl.forEach(function(t,k){h+='<div class="step"><b>Step '+(k+1)+'</b> '+mdb(t)+'</div>'});if(qs.w&&sl.length>1)h+='<p class="small"><b>In one line:</b> '+esc(qs.w)+'</p>';
    sheet='<div class="sheet plain"><div class="sheet-in"><div><button class="btn block" id="exd">Continue</button></div></div></div>';h+='</div>'}
   else{
   h+='<div class="card explain"><div class="row">'+mascot(S.cos.on.av,'think',52)+'<h2>Review the solution</h2></div>';
@@ -184,10 +185,10 @@ function drawSess(){
   if(st.st===0&&hc){h+='<div class="step"><b>Key idea · '+esc(hc.h)+'</b><p class="lc" style="font-size:1.05rem">'+esc(hc.t)+'</p>'+(hc.f?'<div class="fml">'+esc(hc.f)+'</div>':'')+'</div>';var ez=easier(q);sheet='<div class="sheet plain"><div class="sheet-in"><div>'+(ez?'<button class="btn block" id="exq">Try a simpler one first</button><button class="btn sec block" id="exn" style="margin-top:8px">Show me the steps</button>':'<button class="btn block" id="exn">Show me the steps</button>')+'</div></div></div>'}
   else{var steps=q.sol&&q.sol.length?q.sol:(q.w?[q.w]:['Re-read the key idea, then try a similar one.']);
    steps.slice(0,st.sh).forEach(function(t,k){h+='<div class="step"><b>Step '+(k+1)+'</b> '+clz(t,k===st.sh-1)+'</div>'});
-   var more=st.sh<steps.length;sheet='<div class="sheet plain"><div class="sheet-in"><div><button class="btn block" id="'+(more?'exs':'exf')+'">'+(more?'Next step':'Try a similar one')+'</button></div></div></div>'}
+   var more=st.sh<steps.length;sheet='<div class="sheet plain"><div class="sheet-in"><div><button class="btn block" id="'+(more?'exs':'exf')+'">'+(more?'Next step':'Try a twin problem')+'</button></div></div></div>'}
   h+='</div>'}}
  else{var it=st.it,q=it.q,rev=it.done&&!z.nofb;
-  h+=(st.lock?'<span class="tag" style="margin-bottom:8px">'+(st.lock===3?(st.skipped?'You skipped this one earlier':'Another go at this one'):st.lock===2?'Lock it in: once more':'Lock it in: from earlier')+'</span>':'')+(st.follow?'<span class="tag" style="margin-bottom:8px">'+(st.scaf?'Warm-up: a simpler version':st.retry?'Your question again':'Similar problem')+'</span>':'')+qBody(it,rev);
+  h+=(st.lock?'<span class="tag" style="margin-bottom:8px">'+(st.lock===3?(st.skipped?'You skipped this one earlier':'Another go at this one'):st.lock===2?'Lock it in: once more':'Lock it in: from earlier')+'</span>':'')+(st.follow?'<span class="tag" style="margin-bottom:8px">'+(st.loopk?'Same skill, new question: '+(st.loopn>1?st.loopn+' right in a row locks it in':'one more right locks it in'):st.scaf?'Warm-up: a simpler version':st.retry?'Your question again':'Similar problem')+'</span>':'')+qBody(it,rev);
   
   if(z.nofb){var last=z.i===z.steps.length-1;
    sheet='<div class="sheet plain"><div class="sheet-in"><div class="row">'+(z.i>0&&z.kind==='mock'?'<button class="btn sec" id="pv">Back</button>':'')+'<span class="sp"></span><button class="btn" id="nx"'+(z.kind!=='mock'&&!answered(it)?' disabled':'')+'>'+(last?'Finish':'Next')+'</button></div></div></div>'}
@@ -210,7 +211,7 @@ function drawResults(top){
  var right=tr.filter(function(x){return x.it.ok}).length,miss=all.filter(function(x){return x.it.done&&!x.it.ok}).map(function(x){return x.it});
  h+='<div class="card" style="text-align:center">'+mascot(S.cos.on.av,pass&&z.pct>=60?'cheer':'think',88)+'<div class="score">'+(z.kind==='lesson'?'Lesson done':z.pct+'%')+'</div>'+(z.chest?'<p><b>Mission complete! +25 XP</b></p>':'')+(z.kind==='unit'?'<p><b>'+(z.pct>=70?(z.first?'Unit passed! +40 XP':'Unit passed'):'Pass mark is 70%. Review the lessons and try again.')+'</b></p>':'')+'<p class="mute">'+right+' correct · +'+z.earned+' XP'+(z.kind==='blitz'?'':'')+'</p></div>';
  if(Object.keys(by).length>1){h+='<div class="card"><h3>By topic</h3>';Object.keys(by).forEach(function(t){var p=by[t];h+='<div class="bar2"><span>'+esc(TOP[t].name)+'</span><span class="tr"><i style="width:'+(100*p[0]/p[1])+'%"></i></span><span>'+p[0]+'/'+p[1]+'</span></div>'});h+='</div>'}
- if(window.calCard)h+=calCard(all);if(window.packCard)h+=packCard();if(miss.length){h+='<div class="card"><h3>Missed</h3>';miss.forEach(function(it){h+='<details><summary>'+esc(it.q.q.slice(0,120))+'</summary><div class="in">'+(it.q.fig?figSVG(it.q.fig):'')+(it.q.svg?'<div class="figw">'+it.q.svg+'</div>':'')+'<p><b>Answer:</b> '+esc(ansText(it.q))+'</p>'+(it.q.sol?it.q.sol.map(function(t,k){return '<div class="step"><b>'+(k+1)+'</b> '+esc(t)+'</div>'}).join(''):(it.q.w?'<p>'+esc(it.q.w)+'</p>':''))+'</div></details>'});h+='</div>'}
+ if(window.calCard)h+=calCard(all);if(window.packCard)h+=packCard();if(miss.length){h+='<div class="card"><h3>Missed</h3>';miss.forEach(function(it){h+='<details><summary>'+esc(it.q.q.slice(0,120))+'</summary><div class="in">'+(it.q.fig?figSVG(it.q.fig):'')+(it.q.svg?'<div class="figw">'+it.q.svg+'</div>':'')+'<p><b>Answer:</b> '+esc(ansText(it.q))+'</p>'+(it.q.sol?it.q.sol.map(function(t,k){return '<div class="step"><b>'+(k+1)+'</b> '+mdb(t)+'</div>'}).join(''):(it.q.w?'<p>'+esc(it.q.w)+'</p>':''))+'</div></details>'});h+='</div>'}
  var sheet='<div class="sheet plain"><div class="sheet-in"><div class="row">'+(miss.length?'<button class="btn sec" id="rtry">Practice misses</button>':'')+'<span class="sp"></span><button class="btn" id="done">Done</button></div></div></div>';
  s.innerHTML=h+'</div>'+sheet;
  s.dataset.miss=miss.map(function(i){return i.id}).join(',')}
@@ -242,11 +243,11 @@ document.addEventListener('click',function(e){
  else if(id==='help'){exampleNow()}
  else if(id==='exp'){explainNow()}
  else if(id==='skp'){skipNow()}
- else if(id==='nx'){if(!it.done&&!z.nofb)return;if(it.done&&!it.ok&&!st.follow&&!st.lock&&!z.nofb&&z.kind!=='mock')requeue(it);if(z.nofb&&z.i===z.steps.length-1)finishSess();else advance()}
+ else if(id==='nx'){if(!it.done&&!z.nofb)return;var lp=window.loopNext&&loopNext(it);if(!lp&&it.done&&!it.ok&&!st.follow&&!st.lock&&!z.nofb&&z.kind!=='mock')requeue(it);if(z.nofb&&z.i===z.steps.length-1)finishSess();else advance()}
  else if(id==='pv'){z.i--;drawSess()}
 });
 
-function clz(t,live){var i=t.lastIndexOf('=');if(!live||i<0||i>=t.length-2)return esc(t);var a=t.slice(0,i+1),b=t.slice(i+1);return esc(a)+'<span class="clz" tabindex="0" role="button" aria-label="Tap to reveal">'+esc(b)+'</span><span class="small mute"> (try it, then tap)</span>'}
+function clz(t,live){if(live)t=t.replace(/\*\*/g,'');var i=t.lastIndexOf('=');if(!live||i<0||i>=t.length-2)return mdb(t);var a=t.slice(0,i+1),b=t.slice(i+1);return esc(a)+'<span class="clz" tabindex="0" role="button" aria-label="Tap to reveal">'+esc(b)+'</span><span class="small mute"> (try it, then tap)</span>'}
 function exampleNow(){Z.menu=0;var st=Z.steps[Z.i],q=st.it.q,sid=similar(q,[q.id]);if(!sid){toast('No example for this one');return}st.it.help=1;Z.steps.splice(Z.i+1,0,{k:'explain',ex:1,src:Z.i,it:mkItem(sid),sh:1,st:1});Z.i++;drawSess();window.scrollTo(0,0)}
 
 function easier(q){var qw=W3(q.q),best=null,bs=-1e9,qb=(q.b!==undefined?q.b:(q.l-2)*.8);

@@ -1,6 +1,7 @@
 /* ===== scioly engine core: state, utils, grading, XP ===== */
 var P=__PACK__;
-(P.questions||[]).forEach(function(q){if(q.w===undefined&&q.sol&&q.sol.length)q.w=q.sol[q.sol.length-1]});   /* build strips w when it equals the last solution step */
+var TOP0={};(P.topics||[]).forEach(function(t){TOP0[t.id]=t});
+(P.questions||[]).forEach(function(q){if(q.w===undefined&&q.sol&&q.sol.length)q.w=q.sol[q.sol.length-1];var tp=TOP0[q.t];if(tp){if(q.track===undefined)q.track=tp.track;if(q.prerequisites===undefined)q.prerequisites=tp.prerequisites}});   /* build strips w when it equals the last solution step */
 var SEC=(typeof __SEC!=='undefined')?__SEC:null;
 var QS=P.questions,QI={};QS.forEach(function(q,i){QI[q.id]=i});
 var TOP={};P.topics.forEach(function(t){TOP[t.id]=t});

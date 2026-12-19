@@ -320,6 +320,37 @@ summary{border-radius:var(--r-s)}
 /* narrow phones: tighter header chips so the trainer name is not clipped */
 @media(max-width:400px){.bar-in{gap:6px}.bar-in .chip,.bar-in .pill,.bar-in [id=hst],.bar-in [id=hco]{padding:4px 8px;gap:4px}.bar-in .brand img,.bar-in .brand svg{width:30px;height:30px}}
 
+/* ===== multi-track layer (37.7) ===== */
+.qtext{white-space:pre-line}
+.trrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.tbadge{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px 3px 8px;font-size:.78rem;font-weight:700;line-height:1.3;color:var(--ink);border:1px solid rgba(0,0,0,.06);background:var(--sunk)}
+.tbadge svg{flex:none}
+.t-geometry svg{color:#1d4ed8}.t-algebra2 svg{color:#b45309}.t-trig svg{color:#0f766e}
+.t-geometry{background:color-mix(in srgb,#1d4ed8 10%,var(--surface))}.t-algebra2{background:color-mix(in srgb,#b45309 11%,var(--surface))}.t-trig{background:color-mix(in srgb,#0f766e 11%,var(--surface))}
+@media(prefers-color-scheme:dark){:root[data-theme="auto"] .t-geometry svg{color:#8fb0ff}:root[data-theme="auto"] .t-algebra2 svg{color:#f1b36a}:root[data-theme="auto"] .t-trig svg{color:#5fd3c4}}
+:root[data-theme="dark"] .t-geometry svg{color:#8fb0ff}:root[data-theme="dark"] .t-algebra2 svg{color:#f1b36a}:root[data-theme="dark"] .t-trig svg{color:#5fd3c4}
+.phase{font-size:.78rem;font-weight:700;color:var(--mute)}
+.drawer{border:1px solid rgba(0,0,0,.06);border-radius:var(--r-s,12px);margin:12px 0;background:var(--surface)}
+.drawer>summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;cursor:pointer;font-weight:700;list-style:none}
+.drawer>summary::-webkit-details-marker{display:none}
+.drawer>summary::after{content:"+";margin-left:auto;font-weight:400;color:var(--mute)}
+.drawer[open]>summary::after{content:"\2212"}
+.drawer .dbody{padding:2px 14px 14px;animation:drin .24s cubic-bezier(.16,1,.3,1)}
+@keyframes drin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.hintp{margin:0 0 8px;line-height:1.55;max-width:65ch}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:.9rem}
+.fbx{margin-top:6px;line-height:1.5;max-width:65ch}
+.reftabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.reftabs [aria-selected=true]{outline:2px solid var(--sel);outline-offset:1px}
+.refdl{margin:0}.refdl dt{font-weight:700;margin-top:10px}.refdl dd{margin:2px 0 0;line-height:1.55;max-width:65ch}
+.refw{aspect-ratio:1/1;max-width:280px;margin:0 auto}.refw svg{width:100%;height:auto}
+.reft{width:100%;border-collapse:collapse;margin-top:10px;font-size:.92rem}.reft th,.reft td{text-align:left;padding:4px 8px;border-top:1px solid var(--line)}
+.revq ul.wk{list-style:none;margin:8px 0 12px;padding:0}.revq .wk li{margin:6px 0;line-height:1.5}
+.cz{display:inline-block;border-radius:99px;padding:1px 8px;font-size:.74rem;font-weight:700;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
+kbd{font-family:var(--mono);font-size:.75rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.drawer .dbody{animation:none}}
+.revq ul.wk{display:block;column-count:1}.revq .wk li{display:block;width:auto;float:none}
+
 /* ===== roster, boxes, banners ===== */
 .mas.rf{overflow:visible}
 .rf .rbob{animation:rbob 2.6s ease-in-out infinite}@keyframes rbob{50%{transform:translateY(-1.6px)}}

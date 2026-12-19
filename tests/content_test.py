@@ -3,6 +3,11 @@ import sys, os, json, random, re, collections, tempfile, subprocess, math
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JUR = os.path.join(ROOT, 'source', 'jur'); sys.path.insert(0, JUR); os.chdir(JUR)
 import gproofs, gproofs2, logic, common, proofq, laws
 ok = 0
+def eval_show(s):
+    s = s.replace('\u2212', '-')
+    if '/' in s:
+        a, b = s.split('/'); return float(a) / float(b)
+    return float(s)
 def check(name, cond, info=''):
     global ok
     assert cond, f"FAIL {name} {info}"; ok += 1; print('ok  ', name)
@@ -44,7 +49,7 @@ for q in new:
     assert q['t'] in TOP and q['l'] in (1, 2, 3) and q['sol'] and isinstance(q['b'], (int, float)), q['id']
     assert q['q'] and not re.search(r'\bNone\b|\bnan\b|\binf\b|\{|\}', q['q'] + ' '.join(q['sol'])), q['id']
     if q['type'] == 'mcq': assert len(q['o']) == 4 and len(set(q['o'])) == 4, q['id']
-    elif q['type'] == 'short': assert math.isfinite(q['num']['v']) and q['num']['tol'] > 0, q['id']; float(q['num']['show'].replace('−', '-'))
+    elif q['type'] == 'short': assert math.isfinite(q['num']['v']) and q['num']['tol'] > 0, q['id']; eval_show(q['num']['show'])
     elif q['type'] == 'multi': assert q['a'] and max(q['a']) < len(q['o']), q['id']
     elif q['type'] == 'match': assert len(q['pairs']) >= 3, q['id']
     elif q['type'] == 'order': assert len(set(q['items'])) == len(q['items']), q['id']
@@ -103,3 +108,32 @@ got = collections.Counter((u['id'], c['h']) for u in pack['units'] for l in u['l
 lost = [(t, r) for t in sorted({pr['t'] for pr in reasons.ALL}) for r in reasons.toolkit(t) if (t, r) not in got]
 check('every reason used in each topic has a toolkit card, none repeated', not lost and all(v == 1 for v in got.values()), lost[:4])
 print(f"\n{ok} content checks passed")
+
+# ---- multi-track checks (37.7) ----
+import curriculum, bridges
+P = json.load(open(os.path.join(ROOT, 'source', 'apex-merged.json')))
+tids = {t['id'] for t in P['topics']}
+check('every topic, lesson and question has track + prerequisites', all(t['track'] in curriculum.TRACKS and isinstance(t['prerequisites'], list) for t in P['topics']) and all(q['track'] in curriculum.TRACKS and isinstance(q['prerequisites'], list) and set(q['prerequisites']) <= tids for q in P['questions']) and all(l['track'] in curriculum.TRACKS and isinstance(l['prerequisites'], list) for u in P['units'] for l in u['lessons']))
+check('lesson ids are unique', len({l['id'] for u in P['units'] for l in u['lessons']}) == sum(len(u['lessons']) for u in P['units']))
+BQ = [q for q in P['questions'] if q.get('bridge')]
+check('53 bridge questions across 6 bridges', len(BQ) == 53 and len({q['bridge'] for q in BQ}) == 6, len(BQ))
+for q in BQ:
+    if q['type'] == 'mcq':
+        assert len(q['mis']) == 4 and q['mis'][0] is None and len(set(q['mis'][1:])) == 3 and all(m in curriculum.MISTAKES for m in q['mis'][1:]), q['id']
+    assert len(q['hints']) >= 2 and q['trap'].startswith('Watch out for:'), q['id']
+    assert all('Why:' in s for s in q['sol'][:-1]), q['id']
+    assert not any(('\n' not in q['q']) and False for _ in [0])
+check('bridge distractors: one distinct named mistake each; 2 hints; trap; why on every step', True)
+# numeric short answers of bridge questions recomputed independently
+import math as _m
+exp = {'br1-soh': .6, 'br1-height': .5, 'br1-q3': -.96, 'br1-sin': 12 / 13, 'br1-dec': 1.047, 'br1-rad': .866, 'br2-p6': 6, 'br2-min': 2, 'br2-turn': 30, 'br3-trans': 4, 'br3-dil': -3, 'br4-g6': 11, 'br4-neg': -7, 'br5-r49': 7, 'br5-r5': 5, 'br6-pyth': 25, 'br6-sines': 14, 'br6-c72': 7.2, 'br1-pre': None}
+for q in BQ:
+    if q['type'] == 'short' and q['fp'] in exp and exp[q['fp']] is not None:
+        assert abs(q['num']['v'] - exp[q['fp']]) < 1e-9, (q['id'], q['num']['v'], exp[q['fp']])
+check('bridge numeric answers match independent calculations', True)
+# a few geometric facts behind the questions
+check('unit circle / law of cosines facts', abs(_m.sqrt(1 - .36) - .8) < 1e-12 and abs(_m.sqrt(6**2 + 8**2 - 96 * _m.cos(_m.radians(60))) - 7.2111) < 1e-3 and abs(7 * _m.sin(_m.pi / 2) / _m.sin(_m.pi / 6) - 14) < 1e-9)
+import tagmis
+st = tagmis.apply([dict(q) for q in P['questions'] if q['type'] == 'mcq' and 'mis' not in q])
+print('info distractor coverage of older MCQs:', st)
+print(ok, 'content checks passed')

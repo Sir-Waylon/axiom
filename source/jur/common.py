@@ -19,16 +19,30 @@ class Bank:
         assert sol and all(isinstance(x, str) and x for x in sol), q
         mn = lambda s: re.sub(r'(?<![\w)\]])-(?=\d)', '\u2212', s)
         q = mn(q); sol = [mn(x) for x in sol]; w = mn(w) if w else w
-        return {"t": t, "l": l, "type": typ, "q": q, "sol": sol, "w": w or sol[-1], "fp": fp,
+        return {"t": t, "l": l, "type": typ, "q": q, "sol": sol, "w": (w or sol[-1]).replace("**", ""), "fp": fp,
                 "b": round(BDEF[l] if b is None else b, 2), "id": self._id(t), "tier": TIER[l]}
-    def mcq(self, t, l, q, correct, wrong, sol, fp, b=None, w=None):
-        wrong = list(dict.fromkeys(wrong))
-        assert correct not in wrong, ("correct among wrong", q)
-        assert len(wrong) >= 3, ("need 3 wrong", q, wrong)
-        d = self._base(t, l, 'mcq', q, fp, b, sol, w); d['o'] = [correct] + wrong[:3]
+    def mcq(self, t, l, q, correct, wrong, sol, fp, b=None, w=None, mis=None, hints=None, trap=None, svg=None, prereq=None):
+        """mis: one named mistake (curriculum.MISTAKES) per wrong option, same order as `wrong`.
+        hints: two progressive hints. trap: the 'Watch out for' line. svg: a figure."""
+        if mis is not None:
+            assert len(mis) == len(wrong) and len(set(wrong)) == len(wrong), ("one mistake per distractor", q)
+            pairs = [(x, m) for x, m in zip(wrong, mis)]
+        else: pairs = [(x, None) for x in dict.fromkeys(wrong)]
+        assert correct not in [x for x, _ in pairs], ("correct among wrong", q)
+        assert len(pairs) >= 3, ("need 3 wrong", q, wrong)
+        pairs = pairs[:3]
+        d = self._base(t, l, 'mcq', q, fp, b, sol, w); d['o'] = [correct] + [x for x, _ in pairs]
+        if mis is not None: d['mis'] = [None] + [m for _, m in pairs]
+        self._extra(d, hints, trap, svg, prereq)
         assert len(set(d['o'])) == 4; self.q.append(d); return d
-    def num(self, t, l, q, v, sol, fp, b=None, w=None, show=None, tol=0.005):
-        d = self._base(t, l, 'short', q, fp, b, sol, w)
+    def _extra(self, d, hints, trap, svg, prereq):
+        if hints is not None:
+            assert len(hints) >= 2 and all(isinstance(h, str) and h for h in hints), ("need 2 hints", d['q']); d['hints'] = list(hints)
+        if trap: d['trap'] = trap
+        if svg: d['svg'] = svg
+        if prereq: d['prerequisites'] = list(prereq)
+    def num(self, t, l, q, v, sol, fp, b=None, w=None, show=None, tol=0.005, hints=None, trap=None, svg=None, prereq=None):
+        d = self._base(t, l, 'short', q, fp, b, sol, w); self._extra(d, hints, trap, svg, prereq)
         v = float(v); d['num'] = {"v": v, "tol": tol, "free": True, "show": show if show is not None else (str(int(v)) if v == int(v) else str(round(v, 4)))}
         self.q.append(d); return d
     def multi(self, t, l, q, options, right_idx, sol, fp, b=None, w=None):
