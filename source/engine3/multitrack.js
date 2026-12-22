@@ -22,9 +22,21 @@ function conceptHint(q){var c=bestCard(q),h=c?c[0]+': '+c[1]+(c[2]?' ('+c[2]+')'
  if(!h||leaks(h,q))h=(STUDY&&STUDY.stuck&&STUDY.stuck[0])||GEN[q.type]||'Draw it and mark what you know.';return h}
 function maskStep(s,q){s=s.replace(/\*\*/g,'');if(!leaks(s,q))return s;
  var i=Math.max(s.lastIndexOf('='),s.lastIndexOf(':'));if(i>8){var t=s.slice(0,i+1)+' \u2026';if(!leaks(t,q))return t}return ''}
+function hsh(id){var n=0;for(var i=0;i<id.length;i++)n=(n*31+id.charCodeAt(i))>>>0;return n}
+function cut(t,n){t=String(t).replace(/\*\*/g,'');return t.length>n?t.slice(0,n-1).replace(/\s+\S*$/,'')+'\u2026':t}
+/* Second hint for questions whose worked solution is a single line (so there is no "first step" to show): each kind gets a hint that narrows the problem without giving the answer */
+function tailor(q){var h='',id=q.id||'',k=hsh(id);
+ if(q.type==='mcq'&&q.o&&q.o.length>=3){for(var j=0;j<q.o.length-1;j++){var w=1+(k+j)%(q.o.length-1),t='Cross one out: \u201c'+cut(q.o[w],80)+'\u201d is not the answer.';if(!leaks(t,q)){h=t;break}}}
+ else if(q.type==='multi'&&q.o&&q.a){var no=[];q.o.forEach(function(x,i){if(q.a.indexOf(i)<0)no.push(i)});if(no.length)h='\u201c'+cut(q.o[no[k%no.length]],80)+'\u201d is NOT one of the correct choices.'}
+ else if(q.type==='match'&&q.pairs&&q.pairs.length>=3){var p=q.pairs[k%q.pairs.length];h='One pair to start you off: \u201c'+cut(p[0],60)+'\u201d goes with \u201c'+cut(p[1],60)+'\u201d.'}
+ else if(q.type==='order'&&q.items&&q.items.length>=3)h='The first step is \u201c'+cut(q.items[0],80)+'\u201d.'
+ else if(q.type==='short'&&q.num&&typeof q.num.v==='number'&&isFinite(q.num.v)&&q.num.v!==0){var v=Math.abs(q.num.v),e=Math.floor(Math.log10(v)+1e-12),lo=Math.pow(10,e),hi=lo*10,fx=function(x){return String(+x.toPrecision(12))};
+  h='The answer is a '+(q.num.v<0?'negative':'positive')+' number with size between '+fx(lo)+' and '+fx(hi)+'.'}
+ else if(q.type==='short'&&!q.num){var a=String(shortAnswer(q)||'').replace(/\*\*/g,'').trim();if(a&&/[A-Za-z]/.test(a)){var wc=a.split(/\s+/).length,l=a.charAt(0);h='The answer is '+(wc===1?'one word':wc+' words')+' long and starts with \u201c'+l+'\u201d.'}}
+ return h&&!leaks(h,q)?h:''}
 function hintsFor(q){if(q.hints&&q.hints.length>=2)return q.hints.slice(0,3);
  var h1=conceptHint(q),h2='';if(q.sol&&q.sol.length>=2)h2=maskStep(q.sol[0],q);
- return [h1,h2?'First step: '+h2:(GEN[q.type]||GEN.short)]}
+ if(h2)return [h1,'First step: '+h2];var t=tailor(q);return [h1,t||GEN[q.type]||GEN.short]}
 window.__hintsFor=hintsFor;window.__leaks=leaks;
 
 function hintHTML(it){var hs=hintsFor(it.q),n=it.hn||0,h='';
@@ -90,6 +102,10 @@ function decorate(){var z=Z,st=curStep();if(!z||z.fin||!st)return;var s=el('sess
 var TI={geometry:'<path d="M3 13 L8 3 L13 13 Z"/>',algebra2:'<path d="M4 13 C4 4 8 3 9 8 C10 13 12 12 13 3"/>',trig:'<path d="M2 8 C4 1 6 1 8 8 C10 15 12 15 14 8"/>'};
 function badge(t){var n=TR[t]||{name:t,short:t};return '<span class="tbadge t-'+t+'"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(TI[t]||'')+'</svg>'+esc(n.name)+'</span>'}
 window.__trackBadge=badge;
+/* track badge on every unit of the Course list (matched by title, so it follows whatever order the list uses) */
+var _route=route;route=function(){_route.apply(this,arguments);
+ [].forEach.call(document.querySelectorAll('.cunit .chead b'),function(h){if(h.parentNode.querySelector('.tbadge'))return;
+  var u=(P.units||[]).filter(function(x){return x.title===h.textContent})[0];if(u&&u.track)h.insertAdjacentHTML('afterend','<span class="tbadge-row">'+badge(u.track)+'</span>')})};
 var _ds2=drawSess;drawSess=function(){var r=_ds2.apply(this,arguments);try{decorate()}catch(e){}return r};
 
 /* ---------- 4. lesson flow: goal + prerequisite check, worked example, guided practice, mastery check ---------- */

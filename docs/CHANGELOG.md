@@ -3,6 +3,17 @@
 Versioning (set by the owner): start at **35.0**. A major update is a whole number (35 → 36). A minor update is a decimal (35.0 → 35.1).
 Rule: every prompt ends with a commit and a push, and gets an entry here. The entries for 35.0 to 36.0 were written afterwards from the work log, because those prompts all landed in one commit (`88c7e31`). From 36.1 on, each prompt gets its own commit and tag.
 
+## 37.8 — Math calculator and the known limits (prompt 15)
+Prompt: fix all known limits, and add a new calculator with MathLive, KaTeX and a draggable script (or Desmos).
+- **Math calculator:** new toolbar button next to the keypad calculator. Type or tap fractions, roots, powers, trig, logs, absolute value, nth roots and log with a base; results are drawn with KaTeX, with an exact fraction when there is one. The panel drags by its title bar, moves with the arrow keys from the grip button, stays on screen, remembers where you left it, and closes with Escape. DEG/RAD is shared with the keypad calculator. Evaluation does not use `eval`: the LaTeX is converted to plain text and passed to the same safe parser as the keypad calculator. Shown only where the question allows a calculator.
+- **Why not Desmos:** it would need a third-party script and a looser Content-Security-Policy on a site used by a child. MathLive (MIT) and KaTeX (MIT) are served from this site, so the policy is unchanged. They load only when the button is first used (MathLive about 840 KB, nothing added to first load).
+- **Shared evaluator fixes:** `sec`, `csc`, `cot`; `sin(180)` and `cos(90)` now give exactly 0; `tan(90)` is an error instead of a huge number.
+- **Mistake tags:** 1,074 of 1,271 multiple-choice questions now name the mistake behind their wrong answers (was 742); 2,931 of 3,813 wrong options (was 2,090). New families: converse/inverse/contrapositive, other-theorem, discriminant, triangle classification and inequality, midpoint, translation, circle equations, radians, trig ratios, connectives, and more. 197 questions are still untagged (a miss counts as conceptual).
+- **Hints:** the generic second hint is gone for all but 6 of 8,025 questions. Multiple choice crosses out one wrong option, multi-select names one wrong option, matching shows one pair, ordering names the first step, numeric answers give sign and size, text answers give word count and first letter. A test checks that none leaks the answer.
+- **Course list:** every unit shows its track badge.
+- **Not done:** the question bank is still one pack (splitting per track would change how the app boots; no speed gain was measured). One end-to-end test failed once earlier and has passed 30+ runs since; its cause was never found.
+- Tests: all suites pass, plus `tests/calc.mjs` (conversion against known values, bad input, drag, keypad, focus, 390 px layout, no CSP refusals).
+
 ## 37.7 — One class, three tracks (prompt 14)
 Prompt: build multi-track support (Geometry, Algebra 2, Trig) in one class with the hardcoded adaptive, question, explanation, UI and performance rules.
 Audit gaps found first: no track or prerequisite metadata and no bridges; no per-question hints or hint UI; misses not classified or scheduled by cause; distractors not tied to named mistakes and no trap or close-versus-wrong feedback; whole state written to storage on every answer and reference tools not lazy.

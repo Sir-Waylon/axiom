@@ -37,17 +37,20 @@ for slug,pp in packs:
     packjs=txt.replace('</','<\\/')   # (JSON.parse of a string was measured: no faster, and it holds twice the heap)
     refjs=rd('lazy_ref.js');hr=hashlib.sha1(refjs.encode()).hexdigest()[:8];REFN=f'app.{hr}.ref.js'
     js=js.replace('__REFSRC',json.dumps(REFN))
+    calcjs=rd('calc2.js');hq=hashlib.sha1(calcjs.encode()).hexdigest()[:8];CALCN=f'app.{hq}.calc.js'
+    js=js.replace('__CALCSRC',json.dumps(CALCN))
     js=js.replace('__VER__',ver).replace('__PACK__',packjs)
     js='(function(){"use strict";\n'+js+'\n})();' if os.environ.get('WRAP') else js
     hj=hashlib.sha1(js.encode()).hexdigest()[:8];hc=ver
     open(f'{D}/app.{hj}.js','w',encoding='utf8').write(js)
     open(f'{D}/{REFN}','w',encoding='utf8').write(refjs)
+    open(f'{D}/{CALCN}','w',encoding='utf8').write(calcjs)
     open(f'{D}/icon.svg','w').write(tabicon(slug,m.get('accent',[BR['pri']])[0]))
     open(f'{D}/app.{hc}.css','w',encoding='utf8').write(css.replace('__FONT__',P_+'fonts/' if not ROOT else 'fonts/'))
     shutil.copytree(d+'fonts',out+'/fonts',dirs_exist_ok=True)
     open(f'{D}/app.{hc}.theme.css','w').write(":root{--pri:%s;--pri2:%s;--gold:%s}"%(m.get('accent',[BR['pri']])[0],(BR['pri'] if m.get('accent',[BR['pri']])[0].lower()==BR['acc'].lower() else BR['acc']),BR['gold']))
     open(f'{D}/index.html','w',encoding='utf8').write(f'<!doctype html><html lang="en" data-theme="auto"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="{m.get('accent',[BR['pri']])[0]}"><link rel="stylesheet" href="app.{hc}.theme.css"><link rel="manifest" href="{P_}manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>{m["title"]} trainer · {str(m.get("site","")).capitalize() or "Voltaxis"}</title><meta name="description" content="{m["title"]} trainer: adaptive practice, lessons and proofs that follow your pace. Progress saves on this device."><link rel="preload" href="{P_}fonts/inter-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="{P_}fonts/interd-700.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="app.{hc}.css"></head><body class="ok"><h1 class="sr">{m["title"]} trainer</h1><div id="boot" class="boot" role="status"><div class="boot-bar"></div><div class="boot-in"><p class="boot-t">Loading {m["title"]}…</p><div class="boot-card"></div><div class="boot-card"></div><div class="boot-card s"></div></div></div><noscript><p class="boot-t nojs">{m["title"]} needs JavaScript to run. Please turn it on and reload.</p></noscript><script defer src="app.{hj}.js"></script><script defer src="{P_}reg.js"></script></body></html>')
-    allf+= [S_ or './',f'{S_}app.{hj}.js',f'{S_}{REFN}',f'{S_}app.{hc}.css',f'{S_}app.{hc}.theme.css']
+    allf+= [S_ or './',f'{S_}app.{hj}.js',f'{S_}{REFN}',f'{S_}{CALCN}',f'{S_}app.{hc}.css',f'{S_}app.{hc}.theme.css']
     acc=m.get('accent',[BR['pri'],'#eceaff']);cards+=f'<a class="c" href="{slug}/" style="--b:{acc[0]};--s:{acc[1]}"><i></i><div><b>{m.get("brand",m["title"])}</b><span>{m.get("tagline","")}</span></div></a>'
 open(out+'/reg.js','w').write("if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register((document.currentScript.src.replace(/reg\\.js.*/,''))+'sw.js').catch(function(){});try{var h=location.hash,l=localStorage.getItem('vx:last');if((h==='#me'||h==='#practice')&&/^\\/app\\/?(index\\.html)?$/.test(location.pathname)&&l&&/^\\/app\\/[a-z0-9-]+\\/$/.test(l))location.replace(l+h)}catch(e){}")
 open(out+'/sw.js','w').write(f"""const V='tr-{ver}-{hashlib.sha1(''.join(allf).encode()).hexdigest()[:6]}';

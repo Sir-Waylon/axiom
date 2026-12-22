@@ -1845,13 +1845,13 @@ var _wLabInit=labInit;labInit=function(el,key){if(key&&typeof key==='object'){va
 
 /* ===== native tools v2: scientific + graphing calculator (policy per question), scratchpad. No eval. ===== */
 (function(){
-var DEG=true,GDEG=false,ANS=0,pending=null;
-var FN={sqrt:Math.sqrt,sin:function(x){return Math.sin(DEG?x*Math.PI/180:x)},cos:function(x){return Math.cos(DEG?x*Math.PI/180:x)},tan:function(x){return Math.tan(DEG?x*Math.PI/180:x)},asin:function(x){var r=Math.asin(x);return DEG?r*180/Math.PI:r},acos:function(x){var r=Math.acos(x);return DEG?r*180/Math.PI:r},atan:function(x){var r=Math.atan(x);return DEG?r*180/Math.PI:r},ln:Math.log,log:Math.log10,abs:Math.abs,exp:Math.exp,fact:function(n){if(n<0||n>170||n!==Math.floor(n))throw 0;var r=1;for(var k=2;k<=n;k++)r*=k;return r}};
+var DEG=true,GDEG=false,ANS=0,pending=null;function z0(r){return Math.abs(r)<1e-15?0:r}
+var FN={sqrt:Math.sqrt,sin:function(x){return z0(Math.sin(DEG?x*Math.PI/180:x))},cos:function(x){return z0(Math.cos(DEG?x*Math.PI/180:x))},tan:function(x){var c=Math.cos(DEG?x*Math.PI/180:x);if(Math.abs(c)<1e-12)throw 0;return z0(Math.sin(DEG?x*Math.PI/180:x)/c)},sec:function(x){var c=Math.cos(DEG?x*Math.PI/180:x);if(Math.abs(c)<1e-12)throw 0;return 1/c},csc:function(x){var c=Math.sin(DEG?x*Math.PI/180:x);if(Math.abs(c)<1e-12)throw 0;return 1/c},cot:function(x){var t=Math.sin(DEG?x*Math.PI/180:x);if(Math.abs(t)<1e-12)throw 0;return Math.cos(DEG?x*Math.PI/180:x)/t},asin:function(x){var r=Math.asin(x);return DEG?r*180/Math.PI:r},acos:function(x){var r=Math.acos(x);return DEG?r*180/Math.PI:r},atan:function(x){var r=Math.atan(x);return DEG?r*180/Math.PI:r},ln:Math.log,log:Math.log10,abs:Math.abs,exp:Math.exp,fact:function(n){if(n<0||n>170||n!==Math.floor(n))throw 0;var r=1;for(var k=2;k<=n;k++)r*=k;return r}};
 function calc(src,env){
  var s=src.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'').replace(/⁻¹/g,'inv').toLowerCase(),i=0;env=env||{};
  function peek(){return s[i]}
  function num(){var m=/^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i));if(!m)return null;i+=m[0].length;return parseFloat(m[0])}
- function ident(){var m=/^(asin|acos|atan|sqrt|sin|cos|tan|ln|log|abs|exp|fact|pi|ans|e|x|[abcdkmn])/.exec(s.slice(i));if(!m)return null;i+=m[0].length;return m[0]}
+ function ident(){var m=/^(asin|acos|atan|sqrt|sin|cos|tan|sec|csc|cot|ln|log|abs|exp|fact|pi|ans|e|x|[abcdkmn])/.exec(s.slice(i));if(!m)return null;i+=m[0].length;return m[0]}
  function prim(){var c=peek();
   if(c==='('){i++;var v=expr();if(peek()===')')i++;return v}
   if(c==='|'){i++;var w=expr();if(peek()==='|')i++;return Math.abs(w)}
@@ -1866,6 +1866,7 @@ function calc(src,env){
  var r=expr();if(i<s.length)throw 0;return r}
 function fmt(r){if(!isFinite(r))throw 0;if(Math.abs(r)>=1e10||(Math.abs(r)<1e-7&&r!==0))return r.toExponential(6).replace(/\.?0+e/,'e').replace('e+','×10^').replace('e-','×10^−');return String(+r.toPrecision(10))}
 window.__calc=function(s){return calc(s)};
+window.__calcFmt=fmt;window.__calcDeg=function(v){if(v!==undefined)DEG=!!v;return DEG};window.__calcAns=function(v){if(v!==undefined)ANS=v;return ANS};
 /* ---- policy: which tools does this question allow? 0 none, 1 scientific, 2 scientific + graph ---- */
 var TP={'apex-math':{fn:2,qd2:1,pl:1,ra:2,ex:2,lg:1,sq:1,tc:1,tg:2,ti:1,iv:1,id:1,tl:1,cn:2,pp:2,lm:2,dv:1,da:2,'in':1},
  'geometry-readiness':{eq:0,lin:2,sys:2,exp:1,fac:0,rad:1,qdr:2,bas:0,log:0,par:0,tri:0,quad:0,sim:1,rt:1,cir:1,con:0,area:1,sol:1,crd:1,trn:0},
@@ -1958,13 +1959,14 @@ function openPad(){close();var key=(Z&&Z.i)||0,col='#2b2f45',w=3,er=false,hs=[];
  panel.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.classList.contains('tx')){pads[key]=cv.toDataURL();return close()}var c=b.dataset.c;if(!c)return;
   if(c==='cl'){g.clearRect(0,0,r.width,r.height);pads[key]=''}else if(c==='un'){var u=hs.pop();if(u){var m=new Image();m.onload=function(){g.globalCompositeOperation='source-over';g.clearRect(0,0,r.width,r.height);g.drawImage(m,0,0,r.width,r.height);pads[key]=cv.toDataURL()};m.src=u}}else if(c==='er')er=true;else{er=false;col=c}})}
 
+function openMath(){var b=document.getElementById('tmath');if(window.__mcalc)return window.__mcalc.open(b);var sc=document.createElement('script');sc.src="app.289d122f.calc.js";sc.onload=function(){if(window.__mcalc)window.__mcalc.open(b);else openCalc(curPol()>=2,'calc')};sc.onerror=function(){openCalc(curPol()>=2,'calc')};document.head.appendChild(sc)}
 function bar(){var s=document.getElementById('sess');if(!s||!Z||Z.fin){var o=document.getElementById('tbar');if(o)o.remove();close();return}
- var pl=curPol(),d=document.getElementById('tbar');if(!d){d=document.createElement('div');d.id='tbar';d.className='tbar';var sh=s.querySelector('.sheet');if(sh)s.insertBefore(d,sh);else s.appendChild(d);d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='tpad')openPad();else if(b.id==='tcalc')openCalc(curPol()>=2,'calc');else if(b.id==='tgraph')openCalc(true,'graph')})}
+ var pl=curPol(),d=document.getElementById('tbar');if(!d){d=document.createElement('div');d.id='tbar';d.className='tbar';var sh=s.querySelector('.sheet');if(sh)s.insertBefore(d,sh);else s.appendChild(d);d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='tpad')openPad();else if(b.id==='tcalc')openCalc(curPol()>=2,'calc');else if(b.id==='tmath')openMath();else if(b.id==='tgraph')openCalc(true,'graph')})}
  var sh2=s.querySelector('.sheet');if(sh2&&d.nextSibling!==sh2)s.insertBefore(d,sh2);var sig=pl+':'+(Z.i||0);if(d.dataset.sig===sig)return;d.dataset.sig=sig;
- d.innerHTML='<button id="tpad" aria-label="Scratchpad"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'+(pl>=1?'<button id="tcalc" aria-label="Calculator"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button>':'')+(pl>=2?'<button id="tgraph" aria-label="Graphing calculator"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V3M3 21h18"/><path d="M6 17c4 0 4-10 8-10s2 6 6 6"/></svg></button>':'')+(pl===0?'<span class="tnone" title="This question is meant to be done by hand or in your head">No calculator</span>':'');
- if(pl===0&&panel&&panel.classList.contains('calc'))close();else if(pl<2&&panel&&tab==='graph')close()}
+ d.innerHTML='<button id="tpad" aria-label="Scratchpad"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>'+(pl>=1?'<button id="tcalc" aria-label="Calculator"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button>':'')+(pl>=1?'<button id="tmath" aria-label="Math calculator (type fractions and roots)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h7M7.5 8.5v7"/><path d="M14 9h6M14 15h6"/></svg></button>':'')+(pl>=2?'<button id="tgraph" aria-label="Graphing calculator"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V3M3 21h18"/><path d="M6 17c4 0 4-10 8-10s2 6 6 6"/></svg></button>':'')+(pl===0?'<span class="tnone" title="This question is meant to be done by hand or in your head">No calculator</span>':'');
+ if(pl===0&&window.__mcalc)window.__mcalc.close(); if(pl===0&&panel&&panel.classList.contains('calc'))close();else if(pl<2&&panel&&tab==='graph')close()}
 var _ds=drawSess;drawSess=function(){_ds.apply(this,arguments);bar()};
-var _cs=closeSess;closeSess=function(){close();var o=document.getElementById('tbar');if(o)o.remove();return _cs.apply(this,arguments)};
+var _cs=closeSess;closeSess=function(){close();if(window.__mcalc)window.__mcalc.close();var o=document.getElementById('tbar');if(o)o.remove();return _cs.apply(this,arguments)};
 window.calcPolicy=pol;
 })();
 
@@ -5787,7 +5789,7 @@ var _am=afterMe;afterMe=function(){_am.apply(this,arguments);if(sub.me!=='settin
  $('cs-dg').onchange=function(){C.dg=this.checked?1:0;sc();if(!C.dg){try{localStorage.removeItem(DK)}catch(e){}res=null}route()};
  if($('cs-run'))$('cs-run').onclick=function(){res=scan();route()};
  if($('cs-clr'))$('cs-clr').onclick=function(){try{localStorage.removeItem(DK)}catch(e){}res=null;route()};
- if($('cs-send'))$('cs-send').onclick=function(){var o={device:res||scan(),errors:log(),v:'838953c0'};fetch('/api/diag',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){toast(r.ok?'Thanks, sent':'Could not send right now')}).catch(function(){toast('Could not send right now')})}};
+ if($('cs-send'))$('cs-send').onclick=function(){var o={device:res||scan(),errors:log(),v:'49ad6ccb'};fetch('/api/diag',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(function(r){toast(r.ok?'Thanks, sent':'Could not send right now')}).catch(function(){toast('Could not send right now')})}};
 if(C.pg)setCookie(1);
 })();
 
@@ -5832,9 +5834,21 @@ function conceptHint(q){var c=bestCard(q),h=c?c[0]+': '+c[1]+(c[2]?' ('+c[2]+')'
  if(!h||leaks(h,q))h=(STUDY&&STUDY.stuck&&STUDY.stuck[0])||GEN[q.type]||'Draw it and mark what you know.';return h}
 function maskStep(s,q){s=s.replace(/\*\*/g,'');if(!leaks(s,q))return s;
  var i=Math.max(s.lastIndexOf('='),s.lastIndexOf(':'));if(i>8){var t=s.slice(0,i+1)+' \u2026';if(!leaks(t,q))return t}return ''}
+function hsh(id){var n=0;for(var i=0;i<id.length;i++)n=(n*31+id.charCodeAt(i))>>>0;return n}
+function cut(t,n){t=String(t).replace(/\*\*/g,'');return t.length>n?t.slice(0,n-1).replace(/\s+\S*$/,'')+'\u2026':t}
+/* Second hint for questions whose worked solution is a single line (so there is no "first step" to show): each kind gets a hint that narrows the problem without giving the answer */
+function tailor(q){var h='',id=q.id||'',k=hsh(id);
+ if(q.type==='mcq'&&q.o&&q.o.length>=3){for(var j=0;j<q.o.length-1;j++){var w=1+(k+j)%(q.o.length-1),t='Cross one out: \u201c'+cut(q.o[w],80)+'\u201d is not the answer.';if(!leaks(t,q)){h=t;break}}}
+ else if(q.type==='multi'&&q.o&&q.a){var no=[];q.o.forEach(function(x,i){if(q.a.indexOf(i)<0)no.push(i)});if(no.length)h='\u201c'+cut(q.o[no[k%no.length]],80)+'\u201d is NOT one of the correct choices.'}
+ else if(q.type==='match'&&q.pairs&&q.pairs.length>=3){var p=q.pairs[k%q.pairs.length];h='One pair to start you off: \u201c'+cut(p[0],60)+'\u201d goes with \u201c'+cut(p[1],60)+'\u201d.'}
+ else if(q.type==='order'&&q.items&&q.items.length>=3)h='The first step is \u201c'+cut(q.items[0],80)+'\u201d.'
+ else if(q.type==='short'&&q.num&&typeof q.num.v==='number'&&isFinite(q.num.v)&&q.num.v!==0){var v=Math.abs(q.num.v),e=Math.floor(Math.log10(v)+1e-12),lo=Math.pow(10,e),hi=lo*10,fx=function(x){return String(+x.toPrecision(12))};
+  h='The answer is a '+(q.num.v<0?'negative':'positive')+' number with size between '+fx(lo)+' and '+fx(hi)+'.'}
+ else if(q.type==='short'&&!q.num){var a=String(shortAnswer(q)||'').replace(/\*\*/g,'').trim();if(a&&/[A-Za-z]/.test(a)){var wc=a.split(/\s+/).length,l=a.charAt(0);h='The answer is '+(wc===1?'one word':wc+' words')+' long and starts with \u201c'+l+'\u201d.'}}
+ return h&&!leaks(h,q)?h:''}
 function hintsFor(q){if(q.hints&&q.hints.length>=2)return q.hints.slice(0,3);
  var h1=conceptHint(q),h2='';if(q.sol&&q.sol.length>=2)h2=maskStep(q.sol[0],q);
- return [h1,h2?'First step: '+h2:(GEN[q.type]||GEN.short)]}
+ if(h2)return [h1,'First step: '+h2];var t=tailor(q);return [h1,t||GEN[q.type]||GEN.short]}
 window.__hintsFor=hintsFor;window.__leaks=leaks;
 
 function hintHTML(it){var hs=hintsFor(it.q),n=it.hn||0,h='';
@@ -5900,6 +5914,10 @@ function decorate(){var z=Z,st=curStep();if(!z||z.fin||!st)return;var s=el('sess
 var TI={geometry:'<path d="M3 13 L8 3 L13 13 Z"/>',algebra2:'<path d="M4 13 C4 4 8 3 9 8 C10 13 12 12 13 3"/>',trig:'<path d="M2 8 C4 1 6 1 8 8 C10 15 12 15 14 8"/>'};
 function badge(t){var n=TR[t]||{name:t,short:t};return '<span class="tbadge t-'+t+'"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(TI[t]||'')+'</svg>'+esc(n.name)+'</span>'}
 window.__trackBadge=badge;
+/* track badge on every unit of the Course list (matched by title, so it follows whatever order the list uses) */
+var _route=route;route=function(){_route.apply(this,arguments);
+ [].forEach.call(document.querySelectorAll('.cunit .chead b'),function(h){if(h.parentNode.querySelector('.tbadge'))return;
+  var u=(P.units||[]).filter(function(x){return x.title===h.textContent})[0];if(u&&u.track)h.insertAdjacentHTML('afterend','<span class="tbadge-row">'+badge(u.track)+'</span>')})};
 var _ds2=drawSess;drawSess=function(){var r=_ds2.apply(this,arguments);try{decorate()}catch(e){}return r};
 
 /* ---------- 4. lesson flow: goal + prerequisite check, worked example, guided practice, mastery check ---------- */
